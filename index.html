@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بصمة الموظفين</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="البصمة">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/700.css">
+<style>
+/* ثيم مستوحى من iOS: خلفية مجمّعة، بطاقات بيضاء، أزرق النظام، شريط تبويبات زجاجي، وضع ليلي */
+:root{
+  color-scheme:light dark;
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--muted:#8a8a8e;--line:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);
+  --blue:#007aff;--blue-soft:rgba(0,122,255,.12);--green:#248a3d;--green-b:#34c759;--green-soft:rgba(52,199,89,.15);
+  --red:#d70015;--red-b:#ff3b30;--red-soft:rgba(255,59,48,.12);--amber:#b25000;--amber-soft:rgba(255,149,0,.15);
+  --bar:rgba(249,249,249,.82);--r:14px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000;--card:#1c1c1e;--ink:#fff;--muted:#98989f;--line:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);
+  --blue:#0a84ff;--blue-soft:rgba(10,132,255,.2);--green:#30d158;--green-b:#30d158;--green-soft:rgba(48,209,88,.2);
+  --red:#ff453a;--red-b:#ff453a;--red-soft:rgba(255,69,58,.2);--amber:#ffb340;--amber-soft:rgba(255,159,10,.2);--bar:rgba(22,22,24,.82);
+}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","SF Pro Text","IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;font-size:17px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:12px 4px 14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:30px;letter-spacing:-.3px;line-height:1.1}
+.brand .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(160deg,#3d9bff,#0060df);display:grid;place-items:center;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:15px;letter-spacing:0;margin-top:2px}
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:22px}
+.card h3{margin:0 0 8px;font-size:20px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.sec{font-size:13px;color:var(--muted);text-transform:none;margin:0 16px 6px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:600;font-size:17px;cursor:pointer;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:opacity .15s}
+.btn:active{opacity:.6}.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:var(--blue-soft);color:var(--blue)}
+.btn.plain{background:var(--fill);color:var(--blue)}
+.btn.danger{background:var(--red-soft);color:var(--red-b)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:15px;border-radius:99px}
+.btn.block{width:100%}
+.btn:focus-visible,.tabbar button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin:0 4px 5px}
+.field input,.field select,.field textarea{width:100%;border:0;background:var(--fill);border-radius:10px;padding:12px;outline:none;font-size:17px;min-height:44px}
+.field input:focus,.field select:focus{box-shadow:0 0 0 2px var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border-radius:var(--r);padding:14px 16px}
+.stat b{display:block;font-size:28px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.green{background:var(--green-soft);color:var(--green)}.pill.red{background:var(--red-soft);color:var(--red)}
+.pill.blue{background:var(--blue-soft);color:var(--blue)}.pill.amber{background:var(--amber-soft);color:var(--amber)}.pill.gray{background:var(--fill);color:var(--muted)}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;min-height:44px;border-bottom:.5px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li .t{font-weight:500}.li .s{font-size:14px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;text-align:right;border-bottom:.5px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:500}
+.tbl{overflow-x:auto;margin:0 -16px;padding:0 16px}
+td.num,th.num{text-align:left;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:active td{background:var(--fill)}
+.neg{color:var(--red-b)}.pos{color:var(--green)}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(4px + env(safe-area-inset-bottom));z-index:20}
+.tabbar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--muted);padding:2px 4px;cursor:pointer;flex:1;min-height:44px}
+.tabbar button svg{width:26px;height:26px}
+.tabbar button.on{color:var(--blue)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login .box{width:100%;max-width:400px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:16px}
+.seg button{flex:1;border:0;background:none;padding:7px 4px;border-radius:7px;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;min-height:32px}
+.seg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.hero{text-align:center;padding:26px 16px 24px}
+.clock{font-size:56px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.05}
+.today{color:var(--muted);margin-top:6px;font-size:15px}
+.fp{width:180px;height:180px;border-radius:50%;border:0;margin:26px auto 14px;display:grid;place-items:center;cursor:pointer;position:relative;color:#fff;transition:transform .2s cubic-bezier(.3,.7,.4,1.5)}
+.fp:active{transform:scale(.94)}
+.fp.in{background:var(--green-b);box-shadow:0 10px 30px rgba(52,199,89,.35)}
+.fp.out{background:var(--red-b);box-shadow:0 10px 30px rgba(255,59,48,.3)}
+.fp.busy::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid transparent;border-top-color:var(--blue);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fp svg{width:92px;height:92px}
+.fp-label{font-size:22px;font-weight:700}
+.status{margin-top:8px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50;animation:fade .2s}
+.modal{background:var(--bg);width:100%;max-width:540px;border-radius:14px 14px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.modal::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.modal .field input,.modal .field select{background:var(--card)}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:14px}}
+.modal h2{margin:0 0 16px;font-size:20px;text-align:center}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px)}}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--card);color:var(--ink);padding:12px 20px;border-radius:99px;z-index:99;font-weight:600;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.18);max-width:92vw;text-align:center;animation:drop .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+.toast.err{color:var(--red-b)}.toast.ok{color:var(--green)}
+.banner{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(160deg,#aeb4be,#858b94);color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.flex{display:flex;align-items:center;gap:10px}
+.right-actions{display:flex;gap:6px;flex-wrap:wrap}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-height:44px;border-bottom:.5px solid var(--line)}
+.switch:last-child{border-bottom:0}
+.switch input{width:51px;height:31px;appearance:none;-webkit-appearance:none;background:var(--fill);border-radius:99px;position:relative;cursor:pointer;transition:.25s;flex:none;margin:0}
+.switch input::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06)}
+.switch input:checked{background:var(--green-b)}.switch input:checked::after{right:22px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);color:var(--blue);display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn svg{width:22px;height:22px}
+.weeknav{display:flex;align-items:center;gap:8px}
+@media(min-width:900px){.tabbar{top:0;bottom:auto;left:auto;right:0;width:92px;height:100vh;flex-direction:column;justify-content:flex-start;padding-top:90px;border-top:0;border-left:.5px solid var(--line)}.tabbar button{flex:none;padding:12px 4px}.has-side .wrap{padding-right:108px;max-width:1000px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ الإعدادات ============
+   لتشغيل التطبيق الحقيقي: ضع بيانات Firebase هنا وبريد المدير.
+   إذا تركتها فارغة يعمل التطبيق بوضع تجريبي على هذا الجهاز فقط. */
+const CONFIG = {
+  firebase: {apiKey:"AIzaSyC6d1jHVfcCpKW0f9WEW-rY496WMIbVMeE",authDomain:"alamelshekel-basma.firebaseapp.com",projectId:"alamelshekel-basma",storageBucket:"alamelshekel-basma.firebasestorage.app",messagingSenderId:"503276425565",appId:"1:503276425565:web:5af8263692efdcdcad18b4"},
+  adminEmail: "fahidnassif@gmail.com",   // المدير بيدخل بحساب Google هذا
+  storeName: "عالم الشيقل"
+};
+</script>
+
+<script>
+/* ============ أدوات ============ */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const LOC = "ar-u-nu-latn";
+const fmtTime = ms => new Date(ms).toLocaleTimeString(LOC,{hour:"numeric",minute:"2-digit"});
+const fmtDate = ms => new Date(ms).toLocaleDateString(LOC,{weekday:"short",day:"numeric",month:"numeric"});
+const fmtDateLong = ms => new Date(ms).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const fmtMoney = n => (Math.round((n||0)*100)/100).toLocaleString("en-US",{maximumFractionDigits:2}) + " ₪";
+const fmtHours = ms => { const m = Math.round(ms/60000); return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`; };
+const hoursNum = ms => Math.round(ms/36e5*100)/100;
+const dayKey = ms => { const d=new Date(ms); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const monthKey = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+const monthRange = mk => { const [y,m]=mk.split("-").map(Number); return [new Date(y,m-1,1).getTime(), new Date(y,m,1).getTime()]; };
+const todayRange = () => { const d=new Date(); d.setHours(0,0,0,0); return [d.getTime(), d.getTime()+864e5]; };
+const monthName = mk => { const [y,m]=mk.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString(LOC,{month:"long",year:"numeric"}); };
+const initials = n => (n||"?").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("");
+const PAY = {hourly:"بالساعة", daily:"باليومية", monthly:"راتب شهري"};
+const KIND = {advance:"سلفة", purchase:"مشتريات من المحل", bonus:"مكافأة / إضافي"};
+
+function toast(msg, type=""){ const t=document.createElement("div"); t.className="toast "+type; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2800); }
+
+function modal(html, onMount){
+  const bg=document.createElement("div"); bg.className="modal-bg";
+  bg.innerHTML=`<div class="modal">${html}</div>`;
+  bg.addEventListener("click",e=>{ if(e.target===bg) bg.remove(); });
+  document.body.appendChild(bg);
+  const close=()=>bg.remove();
+  onMount && onMount(bg.firstElementChild, close);
+  return close;
+}
+function confirmBox(text, okLabel="تأكيد", danger=true){
+  return new Promise(res=>{
+    modal(`<h2>${esc(text)}</h2><div class="row"><button class="btn ${danger?"danger":""}" data-ok>${esc(okLabel)}</button><button class="btn plain" data-no>إلغاء</button></div>`,(m,close)=>{
+      m.querySelector("[data-ok]").onclick=()=>{close();res(true)};
+      m.querySelector("[data-no]").onclick=()=>{close();res(false)};
+    });
+  });
+}
+
+function haversine(a,b){
+  const R=6371000, toR=x=>x*Math.PI/180;
+  const dLat=toR(b.lat-a.lat), dLng=toR(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function getPosition(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error("جهازك لا يدعم تحديد الموقع"));
+    navigator.geolocation.getCurrentPosition(
+      p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),
+      e=>rej(new Error(e.code===1?"لازم تسمح للتطبيق باستخدام الموقع (Location) من إعدادات المتصفح":"ما قدرنا نحدد موقعك، تأكد إن الـ GPS شغال وجرب مرة ثانية")),
+      {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+}
+function parseMapsLink(s){
+  s=String(s||"");
+  let m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&](?:q|query|ll|center)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/) || s.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);
+  return m ? {lat:parseFloat(m[1]), lng:parseFloat(m[2])} : null;
+}
+
+function withScale(s){ return {...s, mLng: s.lat!=null ? 111320*Math.cos(s.lat*Math.PI/180) : null}; }
+function withinStore(p,s){ // نفس المعادلة المستعملة بقواعد السيرفر
+  const dx=(p.lng-s.lng)*(s.mLng||111320*Math.cos(s.lat*Math.PI/180)), dy=(p.lat-s.lat)*110540, r=(Number(s.radius)||250)+100;
+  return dx*dx+dy*dy<=r*r;
+}
+function deviceId(){ try{ let d=localStorage.getItem("bsma_dev"); if(!d){ d=uid(); localStorage.setItem("bsma_dev",d); } return d; }catch(e){ return "na"; } }
+function randCode(){ const a=new Uint8Array(15); crypto.getRandomValues(a); return Array.from(a,b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join(""); }
+function loadLib(src,test){ return test() ? Promise.resolve() : new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("تعذر تحميل مكتبة، تأكد من الإنترنت")); document.head.appendChild(s); }); }
+
+/* ============ الحسابات ============ */
+function buildSessions(punches){ // مرتبة تصاعديا لموظف واحد
+  const out=[]; let open=null;
+  for(const p of punches){
+    if(p.type==="in"){ if(open) out.push({in:open,out:null}); open=p; }
+    else { if(open){ out.push({in:open,out:p}); open=null; } else out.push({in:null,out:p}); }
+  }
+  if(open) out.push({in:open,out:null});
+  return out;
+}
+function summarize(emp, punches, charges){
+  const mine=punches.filter(p=>p.uid===emp.id).sort((a,b)=>a.ts-b.ts);
+  const sessions=buildSessions(mine);
+  let ms=0; const days=new Set(); let missing=0;
+  for(const s of sessions){
+    if(s.in) days.add(dayKey(s.in.ts));
+    if(s.in && s.out) ms+=s.out.ts-s.in.ts;
+    else if(!(s.in && !s.out && dayKey(s.in.ts)===dayKey(Date.now()))) missing++;
+  }
+  const rate=Number(emp.rate)||0;
+  const base = emp.payType==="hourly" ? hoursNum(ms)*rate : emp.payType==="daily" ? days.size*rate : rate;
+  const ch=charges.filter(c=>c.uid===emp.id);
+  const sum=k=>ch.filter(c=>c.kind===k).reduce((a,c)=>a+Number(c.amount||0),0);
+  const bonus=sum("bonus"), advance=sum("advance"), purchase=sum("purchase");
+  return {emp, sessions, ms, days:days.size, missing, base, bonus, advance, purchase, net:base+bonus-advance-purchase, charges:ch};
+}
+</script>
+
+<script>
+/* ============ الوضع التجريبي (محلي) ============ */
+const LocalDB = {
+  mode:"demo",
+  key:"bsma_demo_v3",
+  load(){ try{ return JSON.parse(localStorage.getItem(this.key)) }catch(e){ return null } },
+  save(){ try{ localStorage.setItem(this.key, JSON.stringify(this.d)) }catch(e){} },
+  async init(){
+    this.d=this.load();
+    if(!this.d){
+      const now=Date.now(), day=864e5, s1=uid(), s2=uid();
+      const e1={id:uid(),name:"أحمد خالد",username:"ahmad",pin:"111111",phone:"",storeId:s1,payType:"hourly",rate:7,payCycle:"weekly",active:true};
+      const e2={id:uid(),name:"سارة علي",username:"sara",pin:"222222",phone:"",storeId:s2,payType:"monthly",rate:2700,payCycle:"monthly",active:true};
+      const punches=[];
+      for(let i=1;i<=6;i++){
+        const d=new Date(now-i*day); d.setHours(9,Math.floor(Math.random()*15),0,0);
+        if(d.getDay()===5) continue;
+        punches.push({id:uid(),uid:e1.id,type:"in",ts:d.getTime(),storeId:s1,manual:false});
+        punches.push({id:uid(),uid:e1.id,type:"out",ts:d.getTime()+8.5*36e5,storeId:s1,manual:false});
+        punches.push({id:uid(),uid:e2.id,type:"in",ts:d.getTime()+36e5,storeId:s2,manual:false});
+        punches.push({id:uid(),uid:e2.id,type:"out",ts:d.getTime()+7*36e5,storeId:s2,manual:false});
+      }
+      this.d={
+        stores:[withScale({id:s1,name:"عالم الشيقل 1",lat:32.3127908,lng:35.0271826,radius:250}),withScale({id:s2,name:"عالم الشيقل 2",lat:32.3160703,lng:35.0245113,radius:250})],
+        kiosks:[{id:"k1",username:"kiosk1",pin:"000000",storeId:s1}], codes:{},
+        employees:[e1,e2], punches,
+        charges:[{id:uid(),uid:e1.id,kind:"advance",amount:100,date:now-3*day,note:"سلفة"},{id:uid(),uid:e2.id,kind:"purchase",amount:35,date:now-2*day,note:"ألعاب"}],
+        settings:{requireLocation:true,requireQR:false},
+        session:null
+      };
+      this.save();
+    }
+  },
+  getSess(){ try{ return JSON.parse(sessionStorage.getItem("bsma_sess")) }catch(e){ return this._sess||null } },
+  setSess(v){ this._sess=v; try{ v?sessionStorage.setItem("bsma_sess",JSON.stringify(v)):sessionStorage.removeItem("bsma_sess") }catch(e){} },
+  async session(){ return this.getSess() },
+  async login(role,user,pass){
+    if(role==="admin"){ if(user.trim()!=="admin"||pass!=="1234") throw new Error("بيانات المدير غير صحيحة"); this.setSess({role:"admin",uid:"admin",name:"المدير"}); }
+    else if(role==="kiosk"){
+      const k=this.d.kiosks.find(k=>k.username===user.trim().toLowerCase());
+      if(!k||k.pin!==pass) throw new Error("بيانات جهاز المحل غير صحيحة");
+      this.setSess({role:"kiosk",uid:k.id,name:"جهاز المحل",storeId:k.storeId});
+    }
+    else{
+      const e=this.d.employees.find(e=>e.username===user.trim().toLowerCase());
+      if(!e||e.pin!==pass) throw new Error("اسم المستخدم أو الرقم السري غير صحيح");
+      if(!e.active) throw new Error("حسابك موقوف، راجع المدير");
+      this.setSess({role:"employee",uid:e.id,name:e.name});
+    }
+    return this.getSess();
+  },
+  async logout(){ this.setSess(null); },
+  async getSettings(){ return {...this.d.settings} },
+  async saveSettings(s){ this.d.settings={...this.d.settings,...s}; this.save(); },
+  async listStores(){ return this.d.stores.map(s=>({...s})) },
+  async saveStore(s){ const i=this.d.stores.findIndex(x=>x.id===s.id); if(i>=0) this.d.stores[i]={...s}; else this.d.stores.push({...s,id:uid()}); this.save(); },
+  async deleteStore(id){ this.d.stores=this.d.stores.filter(s=>s.id!==id); this.save(); },
+  async listEmployees(){ return this.d.employees.map(e=>({...e})) },
+  async getEmployee(id){ const e=this.d.employees.find(e=>e.id===id); return e?{...e}:null },
+  async getPin(id){ return (this.d.employees.find(e=>e.id===id)||{}).pin },
+  async createEmployee(data,pin){
+    const u=data.username.trim().toLowerCase();
+    if(this.d.employees.some(e=>e.username===u)) throw new Error("اسم المستخدم مستعمل");
+    this.d.employees.push({...data,username:u,pin,id:uid()}); this.save();
+  },
+  async updateEmployee(id,data,newPin){ const e=this.d.employees.find(e=>e.id===id); Object.assign(e,data); if(newPin) e.pin=newPin; this.save(); },
+  async deleteEmployee(id){ this.d.employees=this.d.employees.filter(e=>e.id!==id); this.save(); },
+  async punch(p){
+    const st=this.d.settings, s=this.d.stores.find(x=>x.id===p.storeId);
+    if(st.requireQR){ const c=this.d.codes[p.storeId]; if(!c||(p.code!==c.code&&p.code!==c.prev)||Date.now()-c.at>60000) throw new Error("كود المحل غلط أو انتهى، امسح الكود من جديد"); }
+    if(st.requireLocation && p.lat!=null && (!s || !withinStore(p,s))) throw new Error("موقعك برا المحل");
+    const rec={...p,id:uid(),ts:Date.now(),manual:false}; this.d.punches.push(rec); this.save(); return rec; },
+  async listKiosks(){ return this.d.kiosks.map(k=>({...k})) },
+  async createKiosk(data,pin){ const u=data.username.trim().toLowerCase(); if(this.d.kiosks.some(k=>k.username===u)||this.d.employees.some(e=>e.username===u)) throw new Error("اسم المستخدم مستعمل"); this.d.kiosks.push({...data,username:u,pin,id:uid()}); this.save(); },
+  async deleteKiosk(id){ this.d.kiosks=this.d.kiosks.filter(k=>k.id!==id); this.save(); },
+  async setCode(storeId,code,prev){ this.d.codes[storeId]={code,prev,at:Date.now()}; this.save(); },
+  async addManualPunch(p){ this.d.punches.push({...p,id:uid(),manual:true}); this.save(); },
+  async updatePunch(id,data){ Object.assign(this.d.punches.find(p=>p.id===id),data); this.save(); },
+  async deletePunch(id){ this.d.punches=this.d.punches.filter(p=>p.id!==id); this.save(); },
+  async listPunches({uid:u,from,to}){ return this.d.punches.filter(p=>(!u||p.uid===u)&&p.ts>=from&&p.ts<to).map(p=>({...p})) },
+  async lastPunch(u){ const a=this.d.punches.filter(p=>p.uid===u).sort((a,b)=>b.ts-a.ts); return a[0]||null },
+  async addCharge(c){ this.d.charges.push({...c,id:uid()}); this.save(); },
+  async deleteCharge(id){ this.d.charges=this.d.charges.filter(c=>c.id!==id); this.save(); },
+  async listCharges({uid:u,from,to}){ return this.d.charges.filter(c=>(!u||c.uid===u)&&c.date>=from&&c.date<to).map(c=>({...c})) },
+  async reset(){ localStorage.removeItem(this.key); await this.init(); }
+};
+
+/* ============ Firebase ============ */
+const FireDB = {
+  mode:"firebase",
+  loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("تعذر تحميل "+src)); document.head.appendChild(s); }); },
+  async init(){
+    const v="10.12.2", base=`https://www.gstatic.com/firebasejs/${v}/`;
+    for(const f of ["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"]) await this.loadScript(base+f);
+    this.app=firebase.initializeApp(CONFIG.firebase);
+    this.sec=firebase.initializeApp(CONFIG.firebase,"secondary");
+    this.auth=this.app.auth(); this.secAuth=this.sec.auth();
+    this.db=this.app.firestore();
+    this.TS=firebase.firestore.Timestamp;
+    try{ await this.auth.getRedirectResult(); }catch(e){}
+    await new Promise(r=>{ const u=this.auth.onAuthStateChanged(()=>{u();r();}); });
+  },
+  async loginGoogle(){
+    return this.wrap(async()=>{
+      const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
+      try{ await this.auth.signInWithPopup(pr); }
+      catch(e){ if(/popup-blocked|operation-not-supported/.test(e.code||"")){ await this.auth.signInWithRedirect(pr); return null; } if(/popup-closed|cancelled-popup/.test(e.code||"")) throw new Error("تم الإلغاء"); throw e; }
+      const s=await this.session();
+      if(!s||s.role!=="admin"){ await this.auth.signOut(); throw new Error("هذا الحساب مش حساب المدير"); }
+      return s;
+    });
+  },
+  email(u){ return u.trim().toLowerCase()+"@staff.alamelshekel.app" },
+  pw(pin){ return "ash-"+pin+"-staff" },
+  ms(v){ return v && v.toMillis ? v.toMillis() : (typeof v==="number"?v:Date.now()) },
+  isAdmin(){ const u=this.auth.currentUser; return !!u && u.emailVerified && (u.email||"").toLowerCase()===CONFIG.adminEmail.toLowerCase() },
+  async session(){
+    const u=this.auth.currentUser; if(!u) return null;
+    if(this.isAdmin()) return {role:"admin",uid:u.uid,name:"المدير"};
+    const d=await this.db.doc("employees/"+u.uid).get();
+    if(!d.exists){
+      const k=await this.db.doc("kiosks/"+u.uid).get().catch(()=>null);
+      if(k&&k.exists) return {role:"kiosk",uid:u.uid,name:"جهاز المحل",storeId:k.data().storeId};
+      await this.auth.signOut(); return null;
+    }
+    if(d.data().active===false){ await this.auth.signOut(); return null; }
+    return {role:"employee",uid:u.uid,name:d.data().name};
+  },
+  errMsg(e){
+    const c=e&&e.code||"";
+    if(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return "اسم المستخدم أو الرقم السري غير صحيح";
+    if(/too-many-requests/.test(c)) return "محاولات كثيرة، استنى شوي وجرب";
+    if(/network/.test(c)) return "مافي إنترنت";
+    if(/email-already-in-use/.test(c)) return "اسم المستخدم مستعمل";
+    if(/permission-denied/.test(c)) return "ما عندك صلاحية لهذا الإجراء";
+    return e.message||"صار خطأ";
+  },
+  async wrap(fn){ try{ return await fn() }catch(e){ throw new Error(this.errMsg(e)) } },
+  async login(role,user,pass){
+    return this.wrap(async()=>{
+      if(role==="admin") await this.auth.signInWithEmailAndPassword(user.trim(),pass);
+      else await this.auth.signInWithEmailAndPassword(this.email(user),this.pw(pass));
+      const s=await this.session();
+      if(!s||s.role!==role){ await this.auth.signOut(); throw new Error(s?"هذا الحساب مش من هذا النوع":"حسابك موقوف أو محذوف"); }
+      return s;
+    });
+  },
+  async logout(){ await this.auth.signOut() },
+  async getSettings(){ const d=await this.db.doc("settings/main").get(); return {requireLocation:true,requireQR:false,...(d.exists?d.data():{}),_missing:!d.exists} },
+  async saveSettings(s){ await this.wrap(()=>this.db.doc("settings/main").set(s,{merge:true})) },
+  async listStores(){ const q=await this.db.collection("stores").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async saveStore(s){ const {id,...data}=s; await this.wrap(()=> id? this.db.doc("stores/"+id).set(data) : this.db.collection("stores").add(data)) },
+  async deleteStore(id){ await this.wrap(()=>this.db.doc("stores/"+id).delete()) },
+  async listEmployees(){ const q=await this.db.collection("employees").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async getEmployee(id){ const d=await this.db.doc("employees/"+id).get(); return d.exists?{id:d.id,...d.data()}:null },
+  async getPin(id){ const d=await this.db.doc("pins/"+id).get(); return d.exists?d.data().pin:"" },
+  async createEmployee(data,pin){
+    return this.wrap(async()=>{
+      const u=data.username.trim().toLowerCase();
+      const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pin));
+      const id=cred.user.uid; await this.secAuth.signOut();
+      await this.db.doc("employees/"+id).set({...data,username:u});
+      await this.db.doc("pins/"+id).set({pin});
+    });
+  },
+  async updateEmployee(id,data,newPin){
+    return this.wrap(async()=>{
+      if(newPin){
+        const old=await this.getPin(id);
+        const cred=await this.secAuth.signInWithEmailAndPassword(this.email(data.username),this.pw(old));
+        await cred.user.updatePassword(this.pw(newPin)); await this.secAuth.signOut();
+        await this.db.doc("pins/"+id).set({pin:newPin});
+      }
+      const {username,...rest}=data;
+      await this.db.doc("employees/"+id).set(rest,{merge:true});
+    });
+  },
+  async deleteEmployee(id){
+    return this.wrap(async()=>{
+      const e=await this.getEmployee(id), pin=await this.getPin(id);
+      try{ const cred=await this.secAuth.signInWithEmailAndPassword(this.email(e.username),this.pw(pin)); await cred.user.delete(); }catch(err){}
+      await this.db.doc("employees/"+id).delete(); await this.db.doc("pins/"+id).delete();
+    });
+  },
+  rowP(d){ const x=d.data(); return {id:d.id,...x,ts:this.ms(x.ts)} },
+  rowC(d){ const x=d.data(); return {id:d.id,...x,date:this.ms(x.date)} },
+  async punch(p){
+    return this.wrap(async()=>{
+      let ref;
+      try{ ref=await this.db.collection("punches").add({...p,manual:false,ts:firebase.firestore.FieldValue.serverTimestamp()}); }
+      catch(e){ if(/permission/.test(e.code||"")) throw new Error("البصمة مرفوضة: لازم تكون داخل المحل وتمسح كود المحل الحالي"); throw e; }
+      const d=await ref.get(); return this.rowP(d);
+    });
+  },
+  async listKiosks(){ const q=await this.db.collection("kiosks").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async createKiosk(data,pin){
+    return this.wrap(async()=>{
+      const u=data.username.trim().toLowerCase();
+      const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pin));
+      const id=cred.user.uid; await this.secAuth.signOut();
+      await this.db.doc("kiosks/"+id).set({...data,username:u});
+      await this.db.doc("pins/"+id).set({pin});
+    });
+  },
+  async deleteKiosk(id){
+    return this.wrap(async()=>{
+      const k=(await this.db.doc("kiosks/"+id).get()).data()||{}, pin=await this.getPin(id);
+      try{ const cred=await this.secAuth.signInWithEmailAndPassword(this.email(k.username),this.pw(pin)); await cred.user.delete(); }catch(err){}
+      await this.db.doc("kiosks/"+id).delete(); await this.db.doc("pins/"+id).delete();
+    });
+  },
+  async setCode(storeId,code,prev){ await this.db.doc("codes/"+storeId).set({code,prev:prev||"",at:firebase.firestore.FieldValue.serverTimestamp()}); },
+  async addManualPunch(p){ await this.wrap(()=>this.db.collection("punches").add({...p,manual:true,ts:this.TS.fromMillis(p.ts)})) },
+  async updatePunch(id,data){ const x={...data}; if(x.ts) x.ts=this.TS.fromMillis(x.ts); await this.wrap(()=>this.db.doc("punches/"+id).update(x)) },
+  async deletePunch(id){ await this.wrap(()=>this.db.doc("punches/"+id).delete()) },
+  async listPunches({uid:u,from,to}){
+    let q;
+    if(this.isAdmin()) q=this.db.collection("punches").where("ts",">=",this.TS.fromMillis(from)).where("ts","<",this.TS.fromMillis(to));
+    else q=this.db.collection("punches").where("uid","==",u);
+    const r=await q.get();
+    return r.docs.map(d=>this.rowP(d)).filter(p=>(!u||p.uid===u)&&p.ts>=from&&p.ts<to);
+  },
+  async lastPunch(u){
+    const r=await this.db.collection("punches").where("uid","==",u).get();
+    const a=r.docs.map(d=>this.rowP(d)).sort((a,b)=>b.ts-a.ts); return a[0]||null;
+  },
+  async addCharge(c){ await this.wrap(()=>this.db.collection("charges").add({...c,date:this.TS.fromMillis(c.date)})) },
+  async deleteCharge(id){ await this.wrap(()=>this.db.doc("charges/"+id).delete()) },
+  async listCharges({uid:u,from,to}){
+    let q;
+    if(this.isAdmin()) q=this.db.collection("charges").where("date",">=",this.TS.fromMillis(from)).where("date","<",this.TS.fromMillis(to));
+    else q=this.db.collection("charges").where("uid","==",u);
+    const r=await q.get();
+    return r.docs.map(d=>this.rowC(d)).filter(c=>(!u||c.uid===u)&&c.date>=from&&c.date<to);
+  }
+};
+
+// الوضع التجريبي: اقرأ آخر نسخة قبل كل عملية (عشان أكثر من تبويب)، والجلسة لكل تبويب لحال
+for(const k of Object.keys(LocalDB)){
+  const f=LocalDB[k];
+  if(typeof f==="function" && !["init","load","save","reset"].includes(k)) LocalDB[k]=async function(...a){ const d=this.load(); if(d) this.d=d; return f.apply(this,a); };
+}
+const DB = (CONFIG.firebase && location.hash!=="#demo") ? FireDB : LocalDB;
+</script>
+
+<script>
+/* ============ أيقونات ============ */
+const IC = {
+  fp:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11c0 3.5-.5 6.5-1.6 9"/><path d="M8.5 7.5A4.5 4.5 0 0 1 16.5 10c0 2-.1 4-.5 6"/><path d="M7.5 11c0 2.5-.4 4.7-1.2 6.6"/><path d="M5 9.5A7.5 7.5 0 0 1 18.5 6"/><path d="M19.3 9.5c.2.8.2 1.6.2 2.5 0 1.3-.1 2.6-.3 3.8"/><path d="M14 13.5c0 2.6-.4 5-1.2 7"/><path d="M4 13c.2-1 .2-2 .5-3"/></svg>`,
+  home:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>`,
+  users:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.8 3.2 2.6 3.5 5.2"/></svg>`,
+  log:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  money:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>`,
+  cart:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>`,
+  gear:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
+  out:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>`,
+  pin:`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`
+};
+const logo = `<div class="logo">${IC.fp.replace('stroke="currentColor"','stroke="#fff"').replace("<svg ",'<svg width="24" height="24" ')}</div>`;
+</script>
+
+<script>
+/* ============ التطبيق ============ */
+const S = { session:null, stores:[], settings:{}, tab:"home", month:monthKey(), filterEmp:"" };
+const app = $("#app");
+const demoBanner = () => DB.mode==="demo" ? `<div class="banner">وضع تجريبي: البيانات محفوظة على هذا الجهاز فقط. بعد ربط Firebase بتصير مشتركة بين كل الموظفين.</div>` : "";
+
+async function boot(){
+  app.innerHTML=`<div class="login"><div class="muted">جارٍ التحميل…</div></div>`;
+  try{ await DB.init(); }catch(e){ app.innerHTML=`<div class="login"><div class="card">تعذر الاتصال: ${esc(e.message)}</div></div>`; return; }
+  S.session=await DB.session();
+  route();
+}
+async function route(){
+  document.body.classList.remove("has-side");
+  if(!S.session) return renderLogin();
+  [S.stores,S.settings]=await Promise.all([DB.listStores(),DB.getSettings()]);
+  if(S.session.role==="admin"){
+    if(S.settings._missing){ const {_missing,...st}=S.settings; await DB.saveSettings(st).catch(()=>{}); }
+    renderAdmin();
+  }
+  else if(S.session.role==="kiosk") renderKiosk();
+  else renderEmployee();
+}
+async function logout(){ await DB.logout(); S.session=null; route(); }
+
+/* ---------- تسجيل الدخول ---------- */
+function renderLogin(role="employee"){
+  const isA=role==="admin";
+  const demoHint = DB.mode==="demo" ? `<p class="small muted" style="text-align:center;margin-top:14px">للتجربة — موظف: <b>ahmad</b> / <b>111111</b> · مدير: <b>admin</b> / <b>1234</b> · جهاز المحل: <b>kiosk1</b> / <b>000000</b></p>` : "";
+  app.innerHTML=`<div class="login"><div class="box">
+    <div class="brand" style="justify-content:center;margin-bottom:22px">${logo}<div>بصمة الموظفين<small>${esc(CONFIG.storeName)}</small></div></div>
+    <div class="card">
+      <div class="seg"><button data-r="employee" class="${!isA?"on":""}">موظف</button><button data-r="admin" class="${isA?"on":""}">المدير</button><button data-r="kiosk" class="${role==="kiosk"?"on":""}">جهاز المحل</button></div>
+      ${isA&&DB.mode==="firebase"?`<button class="btn block" id="gbtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg> الدخول بحساب Google</button><p class="small muted" style="text-align:center;margin:12px 0 0">لحساب ${esc(CONFIG.adminEmail)} فقط</p>`:""}
+      <form id="lf" class="${isA&&DB.mode==="firebase"?"hidden":""}">
+        <div class="field"><label>اسم المستخدم</label><input name="u" autocomplete="username" autocapitalize="off" required dir="ltr"></div>
+        <div class="field"><label>${isA?"كلمة السر":"الرقم السري"}</label><input name="p" type="password" ${isA?"":'inputmode="numeric"'} autocomplete="current-password" required dir="ltr"></div>
+        <button class="btn block" id="lb">دخول</button>
+      </form>
+      ${demoHint}
+    </div></div></div>`;
+  app.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>renderLogin(b.dataset.r));
+  const gb=$("#gbtn"); if(gb) gb.onclick=async()=>{ gb.disabled=true; try{ const s=await DB.loginGoogle(); if(s){ S.session=s; route(); } }catch(err){ toast(err.message,"err"); gb.disabled=false; } };
+  $("#lf").onsubmit=async e=>{
+    e.preventDefault(); const f=e.target, b=$("#lb"); b.disabled=true; b.textContent="جارٍ الدخول…";
+    try{ S.session=await DB.login(role,f.u.value,f.p.value); route(); }
+    catch(err){ toast(err.message,"err"); b.disabled=false; b.textContent="دخول"; }
+  };
+}
+
+/* ---------- شاشة الموظف ---------- */
+let clockTimer=null;
+async function renderEmployee(){
+  const me=await DB.getEmployee(S.session.uid);
+  const [mf,mt]=monthRange(monthKey()), [tf,tt]=todayRange();
+  const [last,punches,charges]=await Promise.all([DB.lastPunch(me.id),DB.listPunches({uid:me.id,from:mf,to:mt}),DB.listCharges({uid:me.id,from:mf,to:mt})]);
+  const isIn = last && last.type==="in";
+  const sum=summarize(me,punches,charges);
+  const todayP=punches.filter(p=>p.ts>=tf&&p.ts<tt).sort((a,b)=>a.ts-b.ts);
+  const todayS=buildSessions(todayP);
+  let todayMs=0; todayS.forEach(s=>{ if(s.in) todayMs+=((s.out?s.out.ts:(isIn?Date.now():s.in.ts))-s.in.ts); });
+  const storeName=id=>(S.stores.find(s=>s.id===id)||{}).name||"";
+  const myStore=S.stores.find(s=>s.id===me.storeId);
+
+  app.innerHTML=`<div class="wrap">
+    <div class="top"><div class="brand">${logo}<div>أهلاً ${esc(me.name.split(" ")[0])}<small>${esc(myStore?myStore.name:CONFIG.storeName)}</small></div></div>
+      <button class="btn plain sm" id="lo">${IC.out} خروج</button></div>
+    ${demoBanner()}
+    <div class="card hero">
+      <div class="clock" id="clk">${fmtTime(Date.now())}</div>
+      <div class="today">${fmtDateLong(Date.now())}</div>
+      <button class="fp ${isIn?"out":"in"}" id="fpb" aria-label="بصمة">${IC.fp}</button>
+      <div class="fp-label">${isIn?"تسجيل خروج":"تسجيل دخول"}</div>
+      <div class="status">${isIn?`<span class="pill green">داخل الدوام من ${fmtTime(last.ts)}</span>`:`<span class="pill gray">خارج الدوام</span>`}</div>
+    </div>
+    <div class="card"><h3>اليوم <span class="pill blue">${fmtHours(todayMs)} ساعة</span></h3>
+      ${todayS.length?`<div class="list">${todayS.map(s=>`<div class="li"><div><div class="t">${s.in?fmtTime(s.in.ts):"—"} ← ${s.out?fmtTime(s.out.ts):`<span class="pill green">لسا داخل</span>`}</div><div class="s">${esc(storeName((s.in||s.out).storeId))}</div></div><div class="small muted">${s.in&&s.out?fmtHours(s.out.ts-s.in.ts):""}</div></div>`).join("")}</div>`:`<div class="empty">ما في بصمات اليوم</div>`}
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${fmtHours(sum.ms)}</b><span>ساعات هذا الشهر</span></div>
+      <div class="stat"><b>${sum.days}</b><span>أيام الدوام</span></div>
+      <div class="stat"><b class="neg">${fmtMoney(sum.advance+sum.purchase)}</b><span>سلف ومشتريات</span></div>
+    </div>
+    <div class="card"><h3>السلف والمشتريات — ${esc(monthName(monthKey()))}</h3>
+      ${sum.charges.length?`<div class="list">${sum.charges.sort((a,b)=>b.date-a.date).map(c=>`<div class="li"><div><div class="t">${KIND[c.kind]}</div><div class="s">${fmtDate(c.date)}${c.note?" · "+esc(c.note):""}</div></div><b class="${c.kind==="bonus"?"pos":"neg"}">${c.kind==="bonus"?"+":"−"}${fmtMoney(c.amount)}</b></div>`).join("")}</div>`:`<div class="empty">ما في شي مسجّل هذا الشهر</div>`}
+    </div>
+    <div class="card"><h3>سجل الشهر</h3>
+      ${sum.sessions.length?`<div class="tbl"><table><tr><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th></tr>
+      ${sum.sessions.slice().reverse().map(s=>`<tr><td>${fmtDate((s.in||s.out).ts)}</td><td>${s.in?fmtTime(s.in.ts):"—"}</td><td>${s.out?fmtTime(s.out.ts):"—"}</td><td class="num">${s.in&&s.out?fmtHours(s.out.ts-s.in.ts):""}</td></tr>`).join("")}</table></div>`:`<div class="empty">ما في سجلات</div>`}
+    </div>
+  </div>`;
+  $("#lo").onclick=logout;
+  clearInterval(clockTimer); clockTimer=setInterval(()=>{ const c=$("#clk"); if(c) c.textContent=fmtTime(Date.now()); else clearInterval(clockTimer); },15000);
+  $("#fpb").onclick=()=>doPunch(me, isIn?"out":"in");
+}
+
+async function doPunch(me,type){
+  const b=$("#fpb"); if(b.classList.contains("busy")) return;
+  const label=$(".fp-label"), reset=()=>{ b.classList.remove("busy"); label.textContent=type==="in"?"تسجيل دخول":"تسجيل خروج"; };
+  b.classList.add("busy");
+  try{
+    let rec={uid:me.id,type,storeId:me.storeId||null,lat:null,lng:null,acc:null,dist:null,device:deviceId()};
+    const located=S.stores.filter(s=>s.lat!=null&&s.lng!=null);
+    let pos=null;
+    if(S.settings.requireLocation){
+      if(!located.length && DB.mode!=="demo") throw new Error("المدير لسا ما حدد مواقع المحلات");
+      label.textContent="جارٍ تحديد موقعك…";
+      try{ pos=await getPosition(); }
+      catch(err){ if(DB.mode!=="demo") throw err; toast("تجربة: المعاينة ما بتسمح بالموقع، كمّلنا بدونه"); }
+    }
+    if(S.settings.requireQR){
+      label.textContent="امسح كود المحل…";
+      const txt=await scanQR();
+      const m=/^BSMA\|([^|]+)\|([a-z0-9]+)$/.exec(txt||"");
+      if(!m) throw new Error("هذا مش كود البصمة تبع المحل");
+      rec.storeId=m[1]; rec.code=m[2];
+    }
+    if(pos){
+      const cands=rec.code ? located.filter(s=>s.id===rec.storeId) : located;
+      let best=null;
+      for(const s of cands){ const d=haversine(pos,s); if(!best||d<best.d) best={s,d}; }
+      if(!best) throw new Error("المحل غير معروف");
+      const allowed=(Number(best.s.radius)||250)+Math.min(pos.acc||0,100);
+      if(best.d>allowed || !withinStore(pos,best.s)) throw new Error(`إنت بعيد عن المحل (${Math.round(best.d)} متر عن ${best.s.name}). لازم تكون داخل المحل عشان تبصم.`);
+      rec={...rec,storeId:best.s.id,lat:pos.lat,lng:pos.lng,acc:pos.acc,dist:Math.round(best.d)};
+    }
+    label.textContent="جارٍ الحفظ…";
+    const saved=await DB.punch(rec);
+    toast(`${type==="in"?"تم تسجيل الدخول":"تم تسجيل الخروج"} ${fmtTime(saved.ts)} ✓`,"ok");
+    if(navigator.vibrate) navigator.vibrate(60);
+    renderEmployee();
+  }catch(e){ if(e.message!=="cancel") toast(e.message,"err"); reset(); }
+}
+
+/* ---------- مسح كود المحل ---------- */
+async function scanQR(){
+  await loadLib("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js",()=>window.jsQR);
+  return new Promise((resolve,reject)=>{
+    let stream=null, raf=0, done=false;
+    const finish=(val,err)=>{ if(done) return; done=true; cancelAnimationFrame(raf); if(stream) stream.getTracks().forEach(t=>t.stop()); close(); err?reject(err):resolve(val); };
+    const close=modal(`<h2>امسح كود البصمة المعروض على جهاز المحل</h2>
+      <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1">
+        <video id="qv" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+        <div style="position:absolute;inset:18%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div>
+      </div>
+      <p class="small muted" id="qmsg" style="text-align:center">وجّه الكاميرا على الكود</p>
+      <label class="btn ghost block" style="margin-bottom:8px">صوّر الكود بدل ذلك<input type="file" accept="image/*" capture="environment" id="qf" hidden></label>
+      <button class="btn plain block" id="qx">إلغاء</button>`,(m)=>{
+      const v=m.querySelector("#qv"), c=document.createElement("canvas"), ctx=c.getContext("2d",{willReadFrequently:true});
+      const decode=src=>{ const w=src.videoWidth||src.naturalWidth||src.width, h=src.videoHeight||src.naturalHeight||src.height; if(!w||!h) return null; const k=Math.min(1,900/Math.max(w,h)); c.width=w*k; c.height=h*k; ctx.drawImage(src,0,0,c.width,c.height); const r=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height); return r&&r.data; };
+      m.querySelector("#qx").onclick=()=>finish(null,new Error("cancel"));
+      m.parentElement.addEventListener("click",e=>{ if(e.target===m.parentElement) finish(null,new Error("cancel")); });
+      m.querySelector("#qf").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{ const r=decode(img); URL.revokeObjectURL(img.src); r?finish(r):toast("ما قدرنا نقرأ الكود، قرّب وصوّر مرة ثانية","err"); }; img.src=URL.createObjectURL(f); };
+      if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+        navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(st=>{
+          if(done){ st.getTracks().forEach(t=>t.stop()); return; }
+          stream=st; v.srcObject=st; v.play().catch(()=>{});
+          const tick=()=>{ if(done) return; if(v.readyState>=2){ const r=decode(v); if(r) return finish(r); } raf=requestAnimationFrame(tick); };
+          tick();
+        }).catch(()=>{ m.querySelector("#qmsg").textContent="الكاميرا مش متاحة، استعمل زر «صوّر الكود»"; });
+      } else m.querySelector("#qmsg").textContent="استعمل زر «صوّر الكود»";
+    });
+  });
+}
+
+/* ---------- شاشة جهاز المحل ---------- */
+let kioskTimer=null, wakeLock=null;
+async function renderKiosk(){
+  const store=S.stores.find(s=>s.id===S.session.storeId);
+  app.innerHTML=`<div class="wrap" style="text-align:center;max-width:560px">
+    <div class="top"><div class="brand">${logo}<div>${esc(store?store.name:"المحل")}<small>جهاز البصمة</small></div></div><button class="btn plain sm" id="lo">${IC.out}</button></div>
+    ${demoBanner()}
+    <div class="card" style="padding:26px 18px">
+      <div class="clock" id="kclk">${fmtTime(Date.now())}</div><div class="today">${fmtDateLong(Date.now())}</div>
+      <div id="qr" style="width:min(78vw,360px);aspect-ratio:1;margin:22px auto 10px;background:#fff;border-radius:16px;display:grid;place-items:center" class="muted">جارٍ التجهيز…</div>
+      <div style="height:6px;background:#eef0f4;border-radius:9px;overflow:hidden;max-width:360px;margin:0 auto"><div id="kbar" style="height:100%;background:var(--blue);width:100%;transition:width 1s linear"></div></div>
+      <p class="muted" style="margin:12px 0 0">افتح تطبيق البصمة واكبس على البصمة وامسح هذا الكود.<br>الكود بيتغيّر كل 20 ثانية.</p>
+      <p class="small" id="kst"></p>
+    </div></div>`;
+  $("#lo").onclick=async()=>{ if(await confirmBox("تسجيل خروج جهاز المحل؟ الموظفين ما رح يقدروا يبصموا.","خروج")){ clearInterval(kioskTimer); logout(); } };
+  try{ if(navigator.wakeLock){ wakeLock=await navigator.wakeLock.request("screen"); } }catch(e){}
+  document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState==="visible"&&navigator.wakeLock){ try{ wakeLock=await navigator.wakeLock.request("screen"); }catch(e){} } });
+  try{ await loadLib("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js",()=>window.qrcode); }catch(e){ $("#qr").textContent=e.message; return; }
+  let prev="", left=20;
+  const rotate=async()=>{
+    const code=randCode();
+    try{
+      await DB.setCode(S.session.storeId,code,prev); prev=code;
+      const q=qrcode(0,"M"); q.addData(`BSMA|${S.session.storeId}|${code}`); q.make();
+      const box=$("#qr"); if(!box) return;
+      box.innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true}); const sv=box.querySelector("svg"); if(sv){ sv.style.width="100%"; sv.style.height="100%"; }
+      $("#kst").innerHTML=`<span class="pill green">متصل</span>`;
+    }catch(e){ const k=$("#kst"); if(k) k.innerHTML=`<span class="pill red">مش متصل بالإنترنت</span>`; }
+    left=20;
+  };
+  await rotate();
+  clearInterval(kioskTimer);
+  kioskTimer=setInterval(()=>{
+    if(!$("#qr")){ clearInterval(kioskTimer); return; }
+    left--; $("#kbar").style.width=(left/20*100)+"%";
+    if(left%15===0) $("#kclk").textContent=fmtTime(Date.now());
+    if(left<=0) rotate();
+  },1000);
+}
+
+/* ---------- لوحة المدير ---------- */
+const TABS=[["home","الرئيسية",IC.home],["emps","الموظفين",IC.users],["log","السجل",IC.log],["charges","السلف",IC.cart],["pay","الرواتب",IC.money]];
+const TITLES={home:"اليوم",emps:"الموظفين",log:"السجل",charges:"السلف والمشتريات",pay:"الرواتب",settings:"الإعدادات"};
+async function renderAdmin(){
+  document.body.classList.add("has-side");
+  app.innerHTML=`<div class="wrap"><div class="top"><div class="brand"><div>${TITLES[S.tab]}<small>${esc(CONFIG.storeName)} · لوحة المدير</small></div></div>
+    <div class="flex"><button class="iconbtn" id="gs" aria-label="الإعدادات" style="${S.tab==="settings"?"background:var(--blue);color:#fff":""}">${IC.gear}</button><button class="iconbtn" id="lo" aria-label="تسجيل الخروج">${IC.out}</button></div></div>${demoBanner()}<div id="view"><div class="empty">جارٍ التحميل…</div></div></div>
+    <nav class="tabbar">${TABS.map(([k,l,i])=>`<button data-t="${k}" class="${S.tab===k?"on":""}">${i}<span>${l}</span></button>`).join("")}</nav>`;
+  $("#lo").onclick=async()=>{ if(await confirmBox("تسجيل الخروج؟","خروج")) logout(); };
+  $("#gs").onclick=()=>{ S.tab="settings"; renderAdmin(); };
+  app.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t; renderAdmin();});
+  try{ await ({home:aHome,emps:aEmps,log:aLog,charges:aCharges,pay:aPay,settings:aSettings})[S.tab]($("#view")); }
+  catch(e){ $("#view").innerHTML=`<div class="card">صار خطأ: ${esc(e.message)}</div>`; }
+}
+const storeName = id => (S.stores.find(s=>s.id===id)||{}).name || "—";
+const empOptions = (emps, sel, all) => (all?`<option value="">كل الموظفين</option>`:"") + emps.map(e=>`<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.name)}</option>`).join("");
+const storeOptions = sel => `<option value="">—</option>`+S.stores.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?"selected":""}>${esc(s.name)}</option>`).join("");
+const monthPicker = () => `<input type="month" id="mp" value="${S.month}" style="border:0;border-radius:10px;padding:8px 10px;background:var(--fill);min-height:36px">`;
+function bindMonth(v){ const m=$("#mp",v); if(m) m.onchange=()=>{ if(m.value){S.month=m.value; renderAdmin();} }; }
+
+async function aHome(v){
+  const [tf,tt]=todayRange(), [mf,mt]=monthRange(monthKey());
+  const [emps,todayP,monthP]=await Promise.all([DB.listEmployees(),DB.listPunches({from:tf-864e5,to:tt}),DB.listPunches({from:mf,to:mt})]);
+  const active=emps.filter(e=>e.active!==false);
+  const status=active.map(e=>{ const ps=todayP.filter(p=>p.uid===e.id).sort((a,b)=>a.ts-b.ts); const last=ps[ps.length-1]; return {e,last,inNow:last&&last.type==="in"}; });
+  const inNow=status.filter(s=>s.inNow);
+  const cameToday=new Set(todayP.filter(p=>p.ts>=tf&&p.type==="in").map(p=>p.uid));
+  const absent=active.filter(e=>!cameToday.has(e.id)&&!inNow.some(s=>s.e.id===e.id));
+  let monthMs=0; active.forEach(e=>{ monthMs+=summarize(e,monthP,[]).ms; });
+  const tp=todayP.filter(p=>p.ts>=tf).sort((a,b)=>b.ts-a.ts);
+  const nameOf=id=>(emps.find(e=>e.id===id)||{}).name||"محذوف";
+  v.innerHTML=`
+    <div class="stats">
+      <div class="stat"><b class="pos">${inNow.length}</b><span>بالدوام هلأ</span></div>
+      <div class="stat"><b>${cameToday.size}</b><span>حضروا اليوم</span></div>
+      <div class="stat"><b>${absent.length}</b><span>ما بصموا اليوم</span></div>
+      <div class="stat"><b>${fmtHours(monthMs)}</b><span>ساعات الشهر (الكل)</span></div>
+    </div>
+    <div class="card"><h3>الموجودين بالدوام الآن</h3>
+      ${inNow.length?`<div class="list">${inNow.map(s=>`<div class="li"><div class="flex"><div class="avatar">${esc(initials(s.e.name))}</div><div><div class="t">${esc(s.e.name)}</div><div class="s">${IC.pin} ${esc(storeName(s.last.storeId))}</div></div></div><div style="text-align:left"><span class="pill green">من ${fmtTime(s.last.ts)}</span><div class="small muted">${fmtHours(Date.now()-s.last.ts)} ساعة</div></div></div>`).join("")}</div>`:`<div class="empty">ما حدا بالدوام هلأ</div>`}
+    </div>
+    ${absent.length?`<div class="card"><h3>ما بصموا اليوم</h3><div class="list">${absent.map(e=>`<div class="li"><div class="flex"><div class="avatar">${esc(initials(e.name))}</div><div class="t">${esc(e.name)}</div></div><span class="pill gray">${esc(storeName(e.storeId))}</span></div>`).join("")}</div></div>`:""}
+    <div class="card"><h3>بصمات اليوم</h3>
+      ${tp.length?`<div class="list">${tp.map(p=>`<div class="li"><div><div class="t">${esc(nameOf(p.uid))}</div><div class="s">${esc(storeName(p.storeId))}${p.dist!=null?` · على بعد ${p.dist} م`:""}${p.manual?" · يدوي":""}</div></div><div class="flex"><span class="pill ${p.type==="in"?"green":"red"}">${p.type==="in"?"دخول":"خروج"}</span><b>${fmtTime(p.ts)}</b></div></div>`).join("")}</div>`:`<div class="empty">ما في بصمات اليوم لسا</div>`}
+    </div>`;
+}
+
+async function aEmps(v){
+  const emps=await DB.listEmployees();
+  v.innerHTML=`<div class="card"><h3>الموظفين (${emps.length}) <button class="btn sm" id="add">+ موظف جديد</button></h3>
+    ${emps.length?`<div class="list">${emps.map(e=>`<div class="li"><div class="flex"><div class="avatar">${esc(initials(e.name))}</div><div><div class="t">${esc(e.name)} ${e.active===false?'<span class="pill red">موقوف</span>':""}</div><div class="s">@${esc(e.username)} · ${esc(storeName(e.storeId))} · ${PAY[e.payType]||""} ${fmtMoney(e.rate)} · ${e.payCycle==="weekly"?"بيقبض الخميس":"آخر الشهر"}</div></div></div><button class="btn ghost sm" data-e="${esc(e.id)}">تعديل</button></div>`).join("")}</div>`:`<div class="empty">ضيف أول موظف</div>`}
+  </div>`;
+  $("#add",v).onclick=()=>empForm(null);
+  v.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>empForm(emps.find(e=>e.id===b.dataset.e)));
+}
+async function empForm(e){
+  const pin = e ? await DB.getPin(e.id) : "";
+  modal(`<h2>${e?"تعديل موظف":"موظف جديد"}</h2><form id="ef">
+    <div class="field"><label>الاسم</label><input name="name" required value="${esc(e?.name)}"></div>
+    <div class="row"><div class="field"><label>اسم المستخدم (إنجليزي)</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off" value="${esc(e?.username)}" ${e&&DB.mode==="firebase"?"readonly":""}></div>
+    <div class="field"><label>الرقم السري (6-8 أرقام)</label><input name="pin" required pattern="[0-9]{6,8}" inputmode="numeric" dir="ltr" value="${esc(pin)}"></div></div>
+    <div class="row"><div class="field"><label>رقم الجوال</label><input name="phone" inputmode="tel" dir="ltr" value="${esc(e?.phone)}"></div>
+    <div class="field"><label>المحل الأساسي (بيقدر يبصم بأي محل)</label><select name="storeId">${storeOptions(e?.storeId)}</select></div></div>
+    <div class="row"><div class="field"><label>طريقة الراتب</label><select name="payType">${Object.entries(PAY).map(([k,l])=>`<option value="${k}" ${(e?.payType||"hourly")===k?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label id="rl">المبلغ (₪)</label><input name="rate" type="number" step="0.01" min="0" required value="${esc(e?.rate??"")}" dir="ltr"></div></div>
+    <div class="field"><label>موعد القبض</label><select name="payCycle"><option value="monthly" ${e?.payCycle!=="weekly"?"selected":""}>آخر الشهر</option><option value="weekly" ${e?.payCycle==="weekly"?"selected":""}>كل خميس (أسبوعي)</option></select></div>
+    <label class="switch"><span>الحساب فعّال</span><input type="checkbox" name="active" ${e?.active===false?"":"checked"}></label>
+    <div class="row" style="margin-top:10px"><button class="btn">حفظ</button>${e?`<button type="button" class="btn danger" id="del">حذف</button>`:""}<button type="button" class="btn plain" id="cx">إلغاء</button></div>
+  </form>`,(m,close)=>{
+    const f=m.querySelector("#ef"), rl=m.querySelector("#rl");
+    const upd=()=>rl.textContent={hourly:"سعر الساعة (₪)",daily:"أجرة اليوم (₪)",monthly:"الراتب الشهري (₪)"}[f.payType.value];
+    f.payType.onchange=upd; upd();
+    m.querySelector("#cx").onclick=close;
+    if(e) m.querySelector("#del").onclick=async()=>{ if(await confirmBox(`حذف ${e.name}؟ سجلاته القديمة بتضل موجودة.`,"حذف")){ try{ await DB.deleteEmployee(e.id); close(); toast("تم الحذف"); renderAdmin(); }catch(err){ toast(err.message,"err"); } } };
+    f.onsubmit=async ev=>{
+      ev.preventDefault(); const btn=f.querySelector("button"); btn.disabled=true;
+      const data={name:f.name.value.trim(),username:f.username.value.trim().toLowerCase(),phone:f.phone.value.trim(),storeId:f.storeId.value||null,payType:f.payType.value,rate:Number(f.rate.value)||0,payCycle:f.payCycle.value,active:f.active.checked};
+      try{
+        if(e) await DB.updateEmployee(e.id,data,f.pin.value!==pin?f.pin.value:null);
+        else await DB.createEmployee(data,f.pin.value);
+        close(); toast("تم الحفظ ✓","ok"); renderAdmin();
+      }catch(err){ toast(err.message,"err"); btn.disabled=false; }
+    };
+  });
+}
+
+async function aLog(v){
+  const [mf,mt]=monthRange(S.month);
+  const [emps,ps]=await Promise.all([DB.listEmployees(),DB.listPunches({from:mf,to:mt})]);
+  const list=emps.filter(e=>!S.filterEmp||e.id===S.filterEmp);
+  const rows=[];
+  for(const e of list){ summarize(e,ps,[]).sessions.forEach(s=>rows.push({e,s,t:(s.in||s.out).ts})); }
+  const orphan=ps.filter(p=>!emps.some(e=>e.id===p.uid));
+  rows.sort((a,b)=>b.t-a.t);
+  v.innerHTML=`<div class="card"><h3>سجل الحضور <span class="flex">${monthPicker()}</span></h3>
+    <div class="row" style="margin-bottom:10px"><select id="fe" style="border:0;border-radius:10px;padding:8px 10px;background:var(--fill);min-height:36px">${empOptions(emps,S.filterEmp,true)}</select><button class="btn ghost sm" id="addp" style="flex:none">+ بصمة يدوية</button></div>
+    ${rows.length?`<div class="tbl"><table><tr><th>الموظف</th><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th><th>المحل</th><th></th></tr>
+    ${rows.map(r=>`<tr><td>${esc(r.e.name)}</td><td>${fmtDate(r.t)}</td>
+      <td>${r.s.in?`${fmtTime(r.s.in.ts)}${r.s.in.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
+      <td>${r.s.out?`${fmtTime(r.s.out.ts)}${r.s.out.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
+      <td class="num">${r.s.in&&r.s.out?fmtHours(r.s.out.ts-r.s.in.ts):""}</td><td>${esc(storeName((r.s.in||r.s.out).storeId))}</td>
+      <td><div class="right-actions">${r.s.in?`<button class="btn plain sm" data-p="${esc(r.s.in.id)}">الدخول</button>`:""}${r.s.out?`<button class="btn plain sm" data-p="${esc(r.s.out.id)}">الخروج</button>`:""}</div></td></tr>`).join("")}
+    </table></div>`:`<div class="empty">ما في سجلات بهذا الشهر</div>`}
+    ${orphan.length?`<p class="small muted">${orphan.length} بصمة لموظفين محذوفين.</p>`:""}
+  </div>`;
+  bindMonth(v);
+  $("#fe",v).onchange=ev=>{S.filterEmp=ev.target.value; renderAdmin();};
+  $("#addp",v).onclick=()=>punchForm(null,emps);
+  v.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>punchForm(ps.find(p=>p.id===b.dataset.p),emps));
+}
+function punchForm(p,emps){
+  const d=new Date(p?p.ts:Date.now());
+  const dv=dayKey(d.getTime()), tv=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  modal(`<h2>${p?"تعديل بصمة":"إضافة بصمة يدوية"}</h2><form id="pf">
+    <div class="field"><label>الموظف</label><select name="uid" ${p?"disabled":""}>${empOptions(emps,p?.uid||S.filterEmp)}</select></div>
+    <div class="row"><div class="field"><label>النوع</label><select name="type"><option value="in" ${p?.type!=="out"?"selected":""}>دخول</option><option value="out" ${p?.type==="out"?"selected":""}>خروج</option></select></div>
+    <div class="field"><label>المحل</label><select name="storeId">${storeOptions(p?.storeId)}</select></div></div>
+    <div class="row"><div class="field"><label>التاريخ</label><input type="date" name="d" value="${dv}" required></div><div class="field"><label>الساعة</label><input type="time" name="t" value="${tv}" required></div></div>
+    <div class="field"><label>ملاحظة</label><input name="note" value="${esc(p?.note)}" placeholder="مثلاً: نسي يبصم"></div>
+    ${p&&p.dist!=null?`<p class="small muted">بصم على بعد ${p.dist} متر من المحل${p.acc?` (دقة ±${p.acc} م)`:""} · <a href="https://www.google.com/maps?q=${Number(p.lat)},${Number(p.lng)}" target="_blank" rel="noopener">افتح على الخريطة</a></p>`:""}
+    ${p&&p.device?`<p class="small muted">الجهاز: ${esc(String(p.device).slice(-6))}${p.code?" · مسح كود المحل ✓":""}</p>`:""}
+    <div class="row"><button class="btn">حفظ</button>${p?`<button type="button" class="btn danger" id="del">حذف</button>`:""}<button type="button" class="btn plain" id="cx">إلغاء</button></div>
+  </form>`,(m,close)=>{
+    const f=m.querySelector("#pf"); m.querySelector("#cx").onclick=close;
+    if(p) m.querySelector("#del").onclick=async()=>{ if(await confirmBox("حذف هذه البصمة؟","حذف")){ await DB.deletePunch(p.id); close(); toast("تم الحذف"); renderAdmin(); } };
+    f.onsubmit=async ev=>{
+      ev.preventDefault();
+      const ts=new Date(`${f.d.value}T${f.t.value}`).getTime();
+      const data={type:f.type.value,storeId:f.storeId.value||null,ts,note:f.note.value.trim()};
+      try{
+        if(p) await DB.updatePunch(p.id,{...data,manual:true});
+        else{ if(!f.uid.value) throw new Error("اختار الموظف"); await DB.addManualPunch({...data,uid:f.uid.value}); }
+        close(); toast("تم الحفظ ✓","ok"); renderAdmin();
+      }catch(err){ toast(err.message,"err"); }
+    };
+  });
+}
+
+async function aCharges(v){
+  const [mf,mt]=monthRange(S.month);
+  const [emps,cs]=await Promise.all([DB.listEmployees(),DB.listCharges({from:mf,to:mt})]);
+  const list=cs.filter(c=>!S.filterEmp||c.uid===S.filterEmp).sort((a,b)=>b.date-a.date);
+  const tot=k=>list.filter(c=>c.kind===k).reduce((a,c)=>a+Number(c.amount||0),0);
+  const nameOf=id=>(emps.find(e=>e.id===id)||{}).name||"محذوف";
+  v.innerHTML=`
+    <div class="stats"><div class="stat"><b class="neg">${fmtMoney(tot("advance"))}</b><span>سلف</span></div><div class="stat"><b class="neg">${fmtMoney(tot("purchase"))}</b><span>مشتريات من المحل</span></div><div class="stat"><b class="pos">${fmtMoney(tot("bonus"))}</b><span>مكافآت</span></div></div>
+    <div class="card"><h3>السلف والمشتريات <span class="flex">${monthPicker()}</span></h3>
+    <div class="row" style="margin-bottom:10px"><select id="fe" style="border:0;border-radius:10px;padding:8px 10px;background:var(--fill);min-height:36px">${empOptions(emps,S.filterEmp,true)}</select>
+      <button class="btn sm" id="adda" style="flex:none">+ سلفة</button><button class="btn ghost sm" id="addb" style="flex:none">+ مشتريات</button><button class="btn plain sm" id="addc" style="flex:none">+ مكافأة</button></div>
+    ${list.length?`<div class="list">${list.map(c=>`<div class="li"><div><div class="t">${esc(nameOf(c.uid))} · ${KIND[c.kind]}</div><div class="s">${fmtDate(c.date)}${c.note?" · "+esc(c.note):""}</div></div><div class="flex"><b class="${c.kind==="bonus"?"pos":"neg"}">${c.kind==="bonus"?"+":"−"}${fmtMoney(c.amount)}</b><button class="btn danger sm" data-d="${esc(c.id)}">حذف</button></div></div>`).join("")}</div>`:`<div class="empty">ما في شي مسجّل</div>`}
+  </div>`;
+  bindMonth(v);
+  $("#fe",v).onchange=ev=>{S.filterEmp=ev.target.value; renderAdmin();};
+  $("#adda",v).onclick=()=>chargeForm("advance",emps);
+  $("#addb",v).onclick=()=>chargeForm("purchase",emps);
+  $("#addc",v).onclick=()=>chargeForm("bonus",emps);
+  v.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ if(await confirmBox("حذف هذا القيد؟","حذف")){ await DB.deleteCharge(b.dataset.d); toast("تم الحذف"); renderAdmin(); } });
+}
+function chargeForm(kind,emps){
+  modal(`<h2>إضافة ${KIND[kind]}</h2><form id="cf">
+    <div class="field"><label>الموظف</label><select name="uid" required>${empOptions(emps,S.filterEmp)}</select></div>
+    <div class="row"><div class="field"><label>المبلغ (₪)</label><input name="amount" type="number" step="0.01" min="0.01" required dir="ltr" inputmode="decimal"></div>
+    <div class="field"><label>التاريخ</label><input type="date" name="d" value="${dayKey(Date.now())}" required></div></div>
+    <div class="field"><label>${kind==="purchase"?"شو أخذ من المحل":"ملاحظة"}</label><input name="note" placeholder="${kind==="purchase"?"مثلاً: 2 عطر + ألعاب":""}"></div>
+    <div class="row"><button class="btn">حفظ</button><button type="button" class="btn plain" id="cx">إلغاء</button></div>
+  </form>`,(m,close)=>{
+    const f=m.querySelector("#cf"); m.querySelector("#cx").onclick=close;
+    f.onsubmit=async ev=>{
+      ev.preventDefault();
+      try{ await DB.addCharge({uid:f.uid.value,kind,amount:Number(f.amount.value),date:new Date(`${f.d.value}T12:00`).getTime(),note:f.note.value.trim()}); close(); toast("تم الحفظ ✓","ok"); renderAdmin(); }
+      catch(err){ toast(err.message,"err"); }
+    };
+  });
+}
+
+// أسبوع الراتب: من الجمعة لآخر الخميس (يوم القبض)
+function weekRange(offset=0){
+  const d=new Date(); d.setHours(0,0,0,0);
+  const back=(d.getDay()-5+7)%7; d.setDate(d.getDate()-back+offset*7); // آخر جمعة
+  const from=d.getTime(), to=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7).getTime();
+  return [from,to];
+}
+const weekLabel=([f,t])=>`${new Date(f).toLocaleDateString(LOC,{day:"numeric",month:"numeric"})} – ${new Date(t-864e5).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"numeric"})}`;
+async function aPay(v){
+  const weekly=S.payMode==="weekly";
+  S.weekOff=S.weekOff||0;
+  const [from,to]= weekly ? weekRange(S.weekOff) : monthRange(S.month);
+  const label = weekly ? `أسبوع ${weekLabel([from,to])}` : monthName(S.month);
+  const [emps,ps,cs]=await Promise.all([DB.listEmployees(),DB.listPunches({from,to}),DB.listCharges({from,to})]);
+  const inCycle=e=>(e.payCycle==="weekly")===weekly;
+  const rows=emps.filter(inCycle).map(e=>summarize(e,ps,cs,weekly?"week":"month")).filter(r=>r.emp.active!==false||r.ms||r.charges.length);
+  const T=k=>rows.reduce((a,r)=>a+r[k],0);
+  const picker = weekly
+    ? `<span class="weeknav"><button class="iconbtn" id="wp" aria-label="الأسبوع السابق" style="width:36px;height:36px">›</button><button class="iconbtn" id="wn" aria-label="الأسبوع التالي" style="width:36px;height:36px">‹</button></span>`
+    : monthPicker();
+  v.innerHTML=`<div class="seg" style="max-width:360px"><button data-pm="monthly" class="${!weekly?"on":""}">آخر الشهر</button><button data-pm="weekly" class="${weekly?"on":""}">أسبوعي (الخميس)</button></div>
+  <div class="stats"><div class="stat"><b>${fmtMoney(T("base"))}</b><span>إجمالي الرواتب</span></div><div class="stat"><b class="neg">${fmtMoney(T("advance")+T("purchase"))}</b><span>سلف ومشتريات</span></div><div class="stat"><b>${fmtMoney(T("net"))}</b><span>الصافي للدفع</span></div></div>
+  <div class="card"><h3><span>${esc(label)}</span><span class="flex">${picker}<button class="btn sm" id="xl">Excel</button></span></h3>
+  ${rows.length?`<div class="tbl"><table><tr><th>الموظف</th><th>الطريقة</th><th class="num">أيام</th><th class="num">ساعات</th><th class="num">الأساسي</th><th class="num">مكافآت</th><th class="num">سلف</th><th class="num">مشتريات</th><th class="num">الصافي</th></tr>
+  ${rows.map((r,i)=>`<tr class="click" data-i="${i}"><td><b>${esc(r.emp.name)}</b>${r.missing?` <span class="pill red">${r.missing} ناقص</span>`:""}</td><td class="small">${PAY[r.emp.payType]} ${fmtMoney(r.emp.rate)}</td><td class="num">${r.days}</td><td class="num">${fmtHours(r.ms)}</td><td class="num">${fmtMoney(r.base)}</td><td class="num pos">${r.bonus?fmtMoney(r.bonus):""}</td><td class="num neg">${r.advance?fmtMoney(r.advance):""}</td><td class="num neg">${r.purchase?fmtMoney(r.purchase):""}</td><td class="num"><b>${fmtMoney(r.net)}</b></td></tr>`).join("")}
+  </table></div><p class="small muted">«ناقص» = بصمة دخول بدون خروج أو العكس، وما بتنحسب ساعاتها. صلّحها من «السجل».</p>`:`<div class="empty">${weekly?"ما في موظفين بيقبضوا أسبوعي":"ما في موظفين بيقبضوا آخر الشهر"}</div>`}
+  </div>`;
+  v.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ S.payMode=b.dataset.pm; renderAdmin(); });
+  if(weekly){ $("#wp",v).onclick=()=>{S.weekOff--; renderAdmin();}; $("#wn",v).onclick=()=>{S.weekOff++; renderAdmin();}; }
+  else bindMonth(v);
+  v.querySelectorAll("[data-i]").forEach(tr=>tr.onclick=()=>payDetail(rows[tr.dataset.i],label));
+  $("#xl",v).onclick=()=>exportExcel(rows,ps,cs,emps,weekly?`أسبوع-${dayKey(to-864e5)}`:S.month);
+}
+function payDetail(r,label){
+  modal(`<h2>${esc(r.emp.name)}<br><span class="small muted">${esc(label)}</span></h2>
+    <div class="stats"><div class="stat"><b>${fmtHours(r.ms)}</b><span>ساعات</span></div><div class="stat"><b>${r.days}</b><span>أيام</span></div><div class="stat"><b>${fmtMoney(r.net)}</b><span>الصافي</span></div></div>
+    <div class="card"><div class="list">
+      <div class="li"><span>الأساسي (${PAY[r.emp.payType]})</span><b>${fmtMoney(r.base)}</b></div>
+      <div class="li"><span>مكافآت</span><b class="pos">+${fmtMoney(r.bonus)}</b></div>
+      <div class="li"><span>سلف</span><b class="neg">−${fmtMoney(r.advance)}</b></div>
+      <div class="li"><span>مشتريات من المحل</span><b class="neg">−${fmtMoney(r.purchase)}</b></div>
+    </div></div>
+    <div class="card"><h3 style="font-size:17px">الدوام</h3>
+    <div class="tbl"><table><tr><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th></tr>${r.sessions.map(s=>`<tr><td>${fmtDate((s.in||s.out).ts)}</td><td>${s.in?fmtTime(s.in.ts):"—"}</td><td>${s.out?fmtTime(s.out.ts):"—"}</td><td class="num">${s.in&&s.out?fmtHours(s.out.ts-s.in.ts):""}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">ما في</td></tr>`}</table></div></div>
+    <button class="btn plain block" id="cx">تم</button>`,(m,close)=>m.querySelector("#cx").onclick=close);
+}
+async function exportExcel(rows,ps,cs,emps,tag){
+  try{
+    if(!window.XLSX){ toast("جارٍ تجهيز الملف…"); await new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+    const r2=n=>Math.round(n*100)/100;
+    const summary=rows.map(r=>({"الموظف":r.emp.name,"المحل":storeName(r.emp.storeId),"طريقة الراتب":PAY[r.emp.payType],"المعدل ₪":r.emp.rate,"أيام الدوام":r.days,"الساعات":hoursNum(r.ms),"الأساسي ₪":r2(r.base),"مكافآت ₪":r2(r.bonus),"سلف ₪":r2(r.advance),"مشتريات ₪":r2(r.purchase),"الصافي ₪":r2(r.net),"بصمات ناقصة":r.missing}));
+    const nameOf=id=>(emps.find(e=>e.id===id)||{}).name||"محذوف";
+    const att=[]; rows.forEach(r=>r.sessions.forEach(s=>att.push({"الموظف":r.emp.name,"التاريخ":dayKey((s.in||s.out).ts),"دخول":s.in?fmtTime(s.in.ts):"ناقص","خروج":s.out?fmtTime(s.out.ts):"ناقص","الساعات":s.in&&s.out?hoursNum(s.out.ts-s.in.ts):"","المحل":storeName((s.in||s.out).storeId),"يدوي":(s.in?.manual||s.out?.manual)?"نعم":""})));
+    const ch=cs.sort((a,b)=>a.date-b.date).map(c=>({"الموظف":nameOf(c.uid),"التاريخ":dayKey(c.date),"النوع":KIND[c.kind],"المبلغ ₪":c.amount,"ملاحظة":c.note||""}));
+    const wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
+    const add=(data,name,w)=>{ const ws=XLSX.utils.json_to_sheet(data.length?data:[{"":"لا يوجد"}]); ws["!cols"]=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,ws,name); };
+    add(summary,"الرواتب",[18,12,12,10,10,10,12,10,10,10,12,12]);
+    add(att,"سجل الحضور",[18,12,10,10,10,12,8]);
+    add(ch,"السلف والمشتريات",[18,12,16,10,30]);
+    XLSX.writeFile(wb,`رواتب-${tag}.xlsx`);
+  }catch(e){ toast("تعذر إنشاء الملف","err"); }
+}
+
+async function aSettings(v){
+  v.innerHTML=`<div class="card"><h3>المحلات <button class="btn sm" id="adds">+ محل</button></h3>
+    <p class="small muted" style="margin-top:-6px">الموظف ما بقدر يبصم إلا إذا كان قريب من موقع واحد من المحلات.</p>
+    <div class="list">${S.stores.map(s=>`<div class="li"><div><div class="t">${esc(s.name)}</div><div class="s">${s.lat!=null?`${IC.pin} ${s.lat.toFixed(5)}, ${s.lng.toFixed(5)} · نطاق ${s.radius||250} م`:'<span class="pill amber">الموقع مش محدد</span>'}</div></div><button class="btn ghost sm" data-s="${esc(s.id)}">تعديل</button></div>`).join("")||`<div class="empty">ضيف محلاتك</div>`}</div></div>
+    <div class="card"><h3>إعدادات البصمة</h3>
+      <label class="switch"><span>اشتراط التواجد داخل المحل (GPS)</span><input type="checkbox" id="rq" ${S.settings.requireLocation!==false?"checked":""}></label>
+      <label class="switch"><span>اشتراط مسح كود المحل (حماية قوية)<br><span class="small muted">لازم يكون في جهاز بكل محل فاتح على «جهاز المحل»</span></span><input type="checkbox" id="rqr" ${S.settings.requireQR?"checked":""}></label></div>
+    <div class="card"><h3>أجهزة المحلات <button class="btn sm" id="addk">+ جهاز</button></h3>
+      <p class="small muted" style="margin-top:-6px">جوال أو تابلت قديم بكل محل، بيعرض كود متغيّر كل 20 ثانية. الموظف لازم يمسحه وهو بالمحل، فما بيقدر يبصم من البيت حتى لو زوّر موقعه.</p>
+      <div class="list" id="kl"><div class="empty">…</div></div></div>
+    <div class="card"><h3>حالة النظام</h3>
+      <p class="small">${DB.mode==="firebase"?'<span class="pill green">متصل بـ Firebase</span> البيانات مشتركة ومحفوظة بالسحابة.':'<span class="pill amber">وضع تجريبي</span> البيانات على هذا الجهاز فقط.'}</p>
+      ${DB.mode==="demo"?`<button class="btn danger sm" id="rst">مسح البيانات التجريبية</button>`:""}</div>`;
+  $("#adds",v).onclick=()=>storeForm(null);
+  v.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>storeForm(S.stores.find(s=>s.id===b.dataset.s)));
+  $("#rq",v).onchange=async ev=>{ await DB.saveSettings({requireLocation:ev.target.checked}); S.settings.requireLocation=ev.target.checked; toast("تم الحفظ ✓","ok"); };
+  $("#rqr",v).onchange=async ev=>{ await DB.saveSettings({requireQR:ev.target.checked}); S.settings.requireQR=ev.target.checked; toast("تم الحفظ ✓","ok"); };
+  $("#addk",v).onclick=()=>kioskForm();
+  const ks=await DB.listKiosks();
+  $("#kl",v).innerHTML=ks.length?ks.map(k=>`<div class="li"><div><div class="t">@${esc(k.username)}</div><div class="s">${esc(storeName(k.storeId))}</div></div><button class="btn danger sm" data-k="${esc(k.id)}">حذف</button></div>`).join(""):`<div class="empty">ما في أجهزة لسا</div>`;
+  v.querySelectorAll("[data-k]").forEach(b=>b.onclick=async()=>{ if(await confirmBox("حذف هذا الجهاز؟","حذف")){ try{ await DB.deleteKiosk(b.dataset.k); toast("تم الحذف"); renderAdmin(); }catch(e){ toast(e.message,"err"); } } });
+  const r=$("#rst",v); if(r) r.onclick=async()=>{ if(await confirmBox("مسح كل البيانات التجريبية؟","مسح")){ await DB.reset(); S.session=null; route(); } };
+}
+function kioskForm(){
+  modal(`<h2>جهاز محل جديد</h2><form id="kf">
+    <div class="field"><label>المحل</label><select name="storeId" required>${S.stores.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></div>
+    <div class="row"><div class="field"><label>اسم مستخدم الجهاز</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off" placeholder="shop1"></div>
+    <div class="field"><label>رقم سري (6-8 أرقام)</label><input name="pin" type="password" required pattern="[0-9]{6,8}" inputmode="numeric" dir="ltr"></div></div>
+    <p class="small muted">بعدها افتح التطبيق على جهاز المحل واختار «جهاز المحل» وادخل بهاي البيانات.</p>
+    <div class="row"><button class="btn">إنشاء</button><button type="button" class="btn plain" id="cx">إلغاء</button></div></form>`,(m,close)=>{
+    const f=m.querySelector("#kf"); m.querySelector("#cx").onclick=close;
+    f.onsubmit=async ev=>{ ev.preventDefault(); try{ await DB.createKiosk({storeId:f.storeId.value,username:f.username.value},f.pin.value); close(); toast("تم إنشاء الجهاز ✓","ok"); renderAdmin(); }catch(e){ toast(e.message,"err"); } };
+  });
+}
+function storeForm(s){
+  modal(`<h2>${s?"تعديل محل":"محل جديد"}</h2><form id="sf">
+    <div class="field"><label>اسم المحل</label><input name="name" required value="${esc(s?.name)}"></div>
+    <button type="button" class="btn ghost block" id="here" style="margin-bottom:12px">${IC.pin} استخدم موقعي الحالي (وأنا داخل المحل)</button>
+    <div class="field"><label>أو الصق رابط Google Maps / الإحداثيات</label><input id="lnk" dir="ltr" placeholder="https://maps.google.com/... أو 32.31, 35.02"></div>
+    <div class="row"><div class="field"><label>خط العرض</label><input name="lat" type="number" step="any" dir="ltr" value="${s?.lat??""}"></div><div class="field"><label>خط الطول</label><input name="lng" type="number" step="any" dir="ltr" value="${s?.lng??""}"></div></div>
+    <div class="field"><label>النطاق المسموح (متر)</label><input name="radius" type="number" min="20" max="2000" dir="ltr" value="${s?.radius||250}"></div>
+    <div class="row"><button class="btn">حفظ</button>${s?`<button type="button" class="btn danger" id="del">حذف</button>`:""}<button type="button" class="btn plain" id="cx">إلغاء</button></div>
+  </form>`,(m,close)=>{
+    const f=m.querySelector("#sf"); m.querySelector("#cx").onclick=close;
+    m.querySelector("#lnk").oninput=ev=>{ const p=parseMapsLink(ev.target.value); if(p){ f.lat.value=p.lat; f.lng.value=p.lng; toast("تم أخذ الموقع من الرابط ✓","ok"); } };
+    m.querySelector("#here").onclick=async ev=>{ const b=ev.currentTarget; b.disabled=true; b.textContent="جارٍ تحديد الموقع…"; try{ const p=await getPosition(); f.lat.value=p.lat.toFixed(6); f.lng.value=p.lng.toFixed(6); toast(`تم ✓ (دقة ±${p.acc} م)`,"ok"); }catch(e){ toast(e.message,"err"); } b.disabled=false; b.innerHTML=`${IC.pin} استخدم موقعي الحالي (وأنا داخل المحل)`; };
+    if(s) m.querySelector("#del").onclick=async()=>{ if(await confirmBox(`حذف ${s.name}؟`,"حذف")){ await DB.deleteStore(s.id); S.stores=await DB.listStores(); close(); renderAdmin(); } };
+    f.onsubmit=async ev=>{
+      ev.preventDefault();
+      const lat=f.lat.value===""?null:Number(f.lat.value), lng=f.lng.value===""?null:Number(f.lng.value);
+      try{ await DB.saveStore(withScale({...(s?{id:s.id}:{}),name:f.name.value.trim(),lat,lng,radius:Number(f.radius.value)||250})); S.stores=await DB.listStores(); close(); toast("تم الحفظ ✓","ok"); renderAdmin(); }
+      catch(err){ toast(err.message,"err"); }
+    };
+  });
+}
+
+if("serviceWorker" in navigator && location.protocol==="https:" && window.top===window.self){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+boot();
+</script>
+</body>
+</html>

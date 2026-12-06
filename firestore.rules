@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() { return request.auth != null && request.auth.token.email == 'fahidnassif@gmail.com' && request.auth.token.email_verified == true; }
+    function signedIn() { return request.auth != null; }
+    function doc(path) { return get(/databases/$(database)/documents/$(path)).data; }
+    function isEmployee() {
+      return signedIn() && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+        && doc('employees/' + request.auth.uid).get('active', true) != false;
+    }
+    function isKioskOf(storeId) {
+      return signedIn() && exists(/databases/$(database)/documents/kiosks/$(request.auth.uid))
+        && doc('kiosks/' + request.auth.uid).storeId == storeId;
+    }
+    // المسافة تنحسب على السيرفر: نصف القطر + 100 متر سماحية للـ GPS
+    function nearStore(d) {
+      let s = doc('stores/' + d.storeId);
+      let dx = (d.lng - s.lng) * s.mLng;
+      let dy = (d.lat - s.lat) * 110540.0;
+      let r = s.radius + 100;
+      return dx * dx + dy * dy <= r * r;
+    }
+    // كود المحل لازم يكون الحالي أو اللي قبله، وعمره أقل من 60 ثانية
+    function codeOk(d) {
+      let c = doc('codes/' + d.storeId);
+      return d.code is string && d.code.size() > 10
+        && (d.code == c.code || d.code == c.prev)
+        && request.time < c.at + duration.value(60, 's');
+    }
+
+    match /settings/{id}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /stores/{id}    { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /employees/{uid}{ allow read: if isAdmin() || request.auth.uid == uid; allow write: if isAdmin(); }
+    match /kiosks/{uid}   { allow read: if isAdmin() || request.auth.uid == uid; allow write: if isAdmin(); }
+    match /pins/{uid}     { allow read, write: if isAdmin(); }
+
+    // الكود المتغيّر: بس جهاز نفس المحل بكتبه، وما حدا بقدر يقرأه غير السيرفر
+    match /codes/{storeId} {
+      allow read: if false;
+      allow write: if isKioskOf(storeId) && request.resource.data.at == request.time
+        && request.resource.data.code is string && request.resource.data.code.size() > 10;
+    }
+
+    match /punches/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (isEmployee()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.manual == false
+        && request.resource.data.ts == request.time
+        && request.resource.data.type in ['in', 'out']
+        && (doc('settings/main').get('requireLocation', true) == false
+            || (request.resource.data.lat is number && request.resource.data.lng is number
+                && request.resource.data.storeId is string && nearStore(request.resource.data)))
+        && (doc('settings/main').get('requireQR', false) == false
+            || (request.resource.data.storeId is string && codeOk(request.resource.data))));
+      allow update, delete: if isAdmin();
+    }
+
+    match /charges/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+  }
+}
