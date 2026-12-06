@@ -473,7 +473,9 @@ for(const k of Object.keys(LocalDB)){
   const f=LocalDB[k];
   if(typeof f==="function" && !["init","load","save","reset"].includes(k)) LocalDB[k]=async function(...a){ const d=this.load(); if(d) this.d=d; return f.apply(this,a); };
 }
-const DB = (CONFIG.firebase && location.hash!=="#demo") ? FireDB : LocalDB;
+// النسخة الحقيقية على GitHub Pages؛ أي مكان ثاني (المعاينة) بيشتغل تجريبي
+const LIVE = CONFIG.firebase && location.hash!=="#demo" && (location.hostname.endsWith("github.io") || location.hash==="#live");
+const DB = LIVE ? FireDB : LocalDB;
 </script>
 
 <script>
