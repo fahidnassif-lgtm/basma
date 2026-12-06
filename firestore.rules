@@ -1,7 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() { return request.auth != null && request.auth.token.email == 'fahidnassif@gmail.com' && request.auth.token.email_verified == true; }
+    function isOwner() { return request.auth != null && request.auth.token.email == 'fahidnassif@gmail.com' && request.auth.token.email_verified == true; }
+    function isAdmin() { return isOwner() || (request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
     function signedIn() { return request.auth != null; }
     function doc(path) { return get(/databases/$(database)/documents/$(path)).data; }
     function isEmployee() {
@@ -33,6 +34,7 @@ service cloud.firestore {
     match /employees/{uid}{ allow read: if isAdmin() || request.auth.uid == uid; allow write: if isAdmin(); }
     match /kiosks/{uid}   { allow read: if isAdmin() || request.auth.uid == uid; allow write: if isAdmin(); }
     match /pins/{uid}     { allow read, write: if isAdmin(); }
+    match /admins/{uid}   { allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid); allow write: if isOwner(); }
 
     // الكود المتغيّر: بس جهاز نفس المحل بكتبه، وما حدا بقدر يقرأه غير السيرفر
     match /codes/{storeId} {

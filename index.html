@@ -268,7 +268,12 @@ const LocalDB = {
   setSess(v){ this._sess=v; try{ v?sessionStorage.setItem("bsma_sess",JSON.stringify(v)):sessionStorage.removeItem("bsma_sess") }catch(e){} },
   async session(){ return this.getSess() },
   async login(role,user,pass){
-    if(role==="admin"){ if(user.trim()!=="admin"||pass!=="1234") throw new Error("بيانات المدير غير صحيحة"); this.setSess({role:"admin",uid:"admin",name:"المدير"}); }
+    if(role==="admin"){
+      const a=(this.d.admins||[]).find(a=>a.username===user.trim().toLowerCase()&&a.pin===pass);
+      if(a) this.setSess({role:"admin",uid:a.id,name:a.name});
+      else if(user.trim()==="admin"&&pass==="1234") this.setSess({role:"admin",uid:"admin",name:"المالك",owner:true});
+      else throw new Error("بيانات المدير غير صحيحة");
+    }
     else if(role==="kiosk"){
       const k=this.d.kiosks.find(k=>k.username===user.trim().toLowerCase());
       if(!k||k.pin!==pass) throw new Error("بيانات جهاز المحل غير صحيحة");
@@ -304,6 +309,9 @@ const LocalDB = {
     if(st.requireLocation && p.lat!=null && (!s || !withinStore(p,s))) throw new Error("موقعك برا المحل");
     const rec={...p,id:uid(),ts:Date.now(),manual:false}; this.d.punches.push(rec); this.save(); return rec; },
   async listKiosks(){ return this.d.kiosks.map(k=>({...k})) },
+  async listAdmins(){ return (this.d.admins||[]).map(a=>({...a})) },
+  async createAdmin(data,pass){ this.d.admins=this.d.admins||[]; this.d.admins.push({id:uid(),name:data.name,username:data.username.trim().toLowerCase(),pin:pass}); this.save(); },
+  async deleteAdmin(id){ this.d.admins=(this.d.admins||[]).filter(a=>a.id!==id); this.save(); },
   async createKiosk(data,pin){ const u=data.username.trim().toLowerCase(); if(this.d.kiosks.some(k=>k.username===u)||this.d.employees.some(e=>e.username===u)) throw new Error("اسم المستخدم مستعمل"); this.d.kiosks.push({...data,username:u,pin,id:uid()}); this.save(); },
   async deleteKiosk(id){ this.d.kiosks=this.d.kiosks.filter(k=>k.id!==id); this.save(); },
   async setCode(storeId,code,prev){ this.d.codes[storeId]={code,prev,at:Date.now()}; this.save(); },
@@ -346,10 +354,14 @@ const FireDB = {
   email(u){ return u.trim().toLowerCase()+"@staff.alamelshekel.app" },
   pw(pin){ return "ash-"+pin+"-staff" },
   ms(v){ return v && v.toMillis ? v.toMillis() : (typeof v==="number"?v:Date.now()) },
-  isAdmin(){ const u=this.auth.currentUser; return !!u && u.emailVerified && (u.email||"").toLowerCase()===CONFIG.adminEmail.toLowerCase() },
+  isOwner(){ const u=this.auth.currentUser; return !!u && u.emailVerified && (u.email||"").toLowerCase()===CONFIG.adminEmail.toLowerCase() },
+  isAdmin(){ return this.isOwner() || this._admin===true },
   async session(){
     const u=this.auth.currentUser; if(!u) return null;
-    if(this.isAdmin()) return {role:"admin",uid:u.uid,name:"المدير"};
+    this._admin=false;
+    if(this.isOwner()) return {role:"admin",uid:u.uid,name:"المالك",owner:true};
+    const ad=await this.db.doc("admins/"+u.uid).get().catch(()=>null);
+    if(ad&&ad.exists){ this._admin=true; return {role:"admin",uid:u.uid,name:ad.data().name||"مدير"}; }
     const d=await this.db.doc("employees/"+u.uid).get();
     if(!d.exists){
       const k=await this.db.doc("kiosks/"+u.uid).get().catch(()=>null);
@@ -371,8 +383,7 @@ const FireDB = {
   async wrap(fn){ try{ return await fn() }catch(e){ throw new Error(this.errMsg(e)) } },
   async login(role,user,pass){
     return this.wrap(async()=>{
-      if(role==="admin") await this.auth.signInWithEmailAndPassword(user.trim(),pass);
-      else await this.auth.signInWithEmailAndPassword(this.email(user),this.pw(pass));
+      await this.auth.signInWithEmailAndPassword(this.email(user),this.pw(pass));
       const s=await this.session();
       if(!s||s.role!==role){ await this.auth.signOut(); throw new Error(s?"هذا الحساب مش من هذا النوع":"حسابك موقوف أو محذوف"); }
       return s;
@@ -442,6 +453,16 @@ const FireDB = {
       await this.db.doc("kiosks/"+id).delete(); await this.db.doc("pins/"+id).delete();
     });
   },
+  async listAdmins(){ const q=await this.db.collection("admins").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async createAdmin(data,pass){
+    return this.wrap(async()=>{
+      const u=data.username.trim().toLowerCase();
+      const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pass));
+      const id=cred.user.uid; await this.secAuth.signOut();
+      await this.db.doc("admins/"+id).set({name:data.name,username:u});
+    });
+  },
+  async deleteAdmin(id){ await this.wrap(()=>this.db.doc("admins/"+id).delete()) },
   async setCode(storeId,code,prev){ await this.db.doc("codes/"+storeId).set({code,prev:prev||"",at:firebase.firestore.FieldValue.serverTimestamp()}); },
   async addManualPunch(p){ await this.wrap(()=>this.db.collection("punches").add({...p,manual:true,ts:this.TS.fromMillis(p.ts)})) },
   async updatePunch(id,data){ const x={...data}; if(x.ts) x.ts=this.TS.fromMillis(x.ts); await this.wrap(()=>this.db.doc("punches/"+id).update(x)) },
@@ -527,12 +548,12 @@ function renderLogin(role="employee"){
     <div class="brand" style="justify-content:center;margin-bottom:22px">${logo}<div>بصمة الموظفين<small>${esc(CONFIG.storeName)}</small></div></div>
     <div class="card">
       <div class="seg"><button data-r="employee" class="${!isA?"on":""}">موظف</button><button data-r="admin" class="${isA?"on":""}">المدير</button><button data-r="kiosk" class="${role==="kiosk"?"on":""}">جهاز المحل</button></div>
-      ${isA&&DB.mode==="firebase"?`<button class="btn block" id="gbtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg> الدخول بحساب Google</button><p class="small muted" style="text-align:center;margin:12px 0 0">لحساب ${esc(CONFIG.adminEmail)} فقط</p>`:""}
-      <form id="lf" class="${isA&&DB.mode==="firebase"?"hidden":""}">
+      <form id="lf">
         <div class="field"><label>اسم المستخدم</label><input name="u" autocomplete="username" autocapitalize="off" required dir="ltr"></div>
         <div class="field"><label>${isA?"كلمة السر":"الرقم السري"}</label><input name="p" type="password" ${isA?"":'inputmode="numeric"'} autocomplete="current-password" required dir="ltr"></div>
         <button class="btn block" id="lb">دخول</button>
       </form>
+      ${isA&&DB.mode==="firebase"?`<button class="btn plain block" id="gbtn" style="margin-top:10px">دخول المالك بحساب Google</button>`:""}
       ${demoHint}
     </div></div></div>`;
   app.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>renderLogin(b.dataset.r));
@@ -944,6 +965,9 @@ async function aSettings(v){
     <div class="card"><h3>إعدادات البصمة</h3>
       <label class="switch"><span>اشتراط التواجد داخل المحل (GPS)</span><input type="checkbox" id="rq" ${S.settings.requireLocation!==false?"checked":""}></label>
       <label class="switch"><span>اشتراط مسح كود المحل (حماية قوية)<br><span class="small muted">لازم يكون في جهاز بكل محل فاتح على «جهاز المحل»</span></span><input type="checkbox" id="rqr" ${S.settings.requireQR?"checked":""}></label></div>
+    ${S.session.owner?`<div class="card"><h3>المدراء <button class="btn sm" id="adda2">+ مدير</button></h3>
+      <p class="small muted" style="margin-top:-6px">المدير بيدخل باسم مستخدم وكلمة سر من تبويب «المدير»، وبيقدر يعمل كل شي إلا إضافة مدراء.</p>
+      <div class="list" id="al"><div class="empty">…</div></div></div>`:""}
     <div class="card"><h3>أجهزة المحلات <button class="btn sm" id="addk">+ جهاز</button></h3>
       <p class="small muted" style="margin-top:-6px">جوال أو تابلت قديم بكل محل، بيعرض كود متغيّر كل 20 ثانية. الموظف لازم يمسحه وهو بالمحل، فما بيقدر يبصم من البيت حتى لو زوّر موقعه.</p>
       <div class="list" id="kl"><div class="empty">…</div></div></div>
@@ -955,10 +979,26 @@ async function aSettings(v){
   $("#rq",v).onchange=async ev=>{ await DB.saveSettings({requireLocation:ev.target.checked}); S.settings.requireLocation=ev.target.checked; toast("تم الحفظ ✓","ok"); };
   $("#rqr",v).onchange=async ev=>{ await DB.saveSettings({requireQR:ev.target.checked}); S.settings.requireQR=ev.target.checked; toast("تم الحفظ ✓","ok"); };
   $("#addk",v).onclick=()=>kioskForm();
+  if(S.session.owner){
+    $("#adda2",v).onclick=()=>adminForm();
+    const as=await DB.listAdmins();
+    $("#al",v).innerHTML=as.length?as.map(a=>`<div class="li"><div><div class="t">${esc(a.name)}</div><div class="s">@${esc(a.username)}</div></div><button class="btn danger sm" data-ad="${esc(a.id)}">إزالة</button></div>`).join(""):`<div class="empty">إنت المدير الوحيد</div>`;
+    v.querySelectorAll("[data-ad]").forEach(b=>b.onclick=async()=>{ if(await confirmBox("إزالة صلاحية هذا المدير؟","إزالة")){ try{ await DB.deleteAdmin(b.dataset.ad); toast("تمت الإزالة"); renderAdmin(); }catch(e){ toast(e.message,"err"); } } });
+  }
   const ks=await DB.listKiosks();
   $("#kl",v).innerHTML=ks.length?ks.map(k=>`<div class="li"><div><div class="t">@${esc(k.username)}</div><div class="s">${esc(storeName(k.storeId))}</div></div><button class="btn danger sm" data-k="${esc(k.id)}">حذف</button></div>`).join(""):`<div class="empty">ما في أجهزة لسا</div>`;
   v.querySelectorAll("[data-k]").forEach(b=>b.onclick=async()=>{ if(await confirmBox("حذف هذا الجهاز؟","حذف")){ try{ await DB.deleteKiosk(b.dataset.k); toast("تم الحذف"); renderAdmin(); }catch(e){ toast(e.message,"err"); } } });
   const r=$("#rst",v); if(r) r.onclick=async()=>{ if(await confirmBox("مسح كل البيانات التجريبية؟","مسح")){ await DB.reset(); S.session=null; route(); } };
+}
+function adminForm(){
+  modal(`<h2>مدير جديد</h2><form id="af">
+    <div class="field"><label>الاسم</label><input name="name" required></div>
+    <div class="row"><div class="field"><label>اسم المستخدم (إنجليزي)</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off"></div>
+    <div class="field"><label>كلمة السر (8 أحرف أو أكثر)</label><input name="pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password"></div></div>
+    <div class="row"><button class="btn">إنشاء</button><button type="button" class="btn plain" id="cx">إلغاء</button></div></form>`,(m,close)=>{
+    const f=m.querySelector("#af"); m.querySelector("#cx").onclick=close;
+    f.onsubmit=async ev=>{ ev.preventDefault(); try{ await DB.createAdmin({name:f.name.value.trim(),username:f.username.value},f.pass.value); close(); toast("تمت إضافة المدير ✓","ok"); renderAdmin(); }catch(e){ toast(e.message,"err"); } };
+  });
 }
 function kioskForm(){
   modal(`<h2>جهاز محل جديد</h2><form id="kf">
