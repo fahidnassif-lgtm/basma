@@ -823,15 +823,27 @@ async function aLog(v){
   for(const e of list){ summarize(e,ps,[]).sessions.forEach(s=>rows.push({e,s,t:(s.in||s.out).ts})); }
   const orphan=ps.filter(p=>!emps.some(e=>e.id===p.uid));
   rows.sort((a,b)=>b.t-a.t);
+  // راتب كل يوم لكل موظف: بالساعة = ساعات اليوم × السعر، يومية = الأجرة، شهري = الراتب ÷ 30
+  const today=dayKey(Date.now()), days={};
+  for(const r of rows){
+    const k=r.e.id+"|"+dayKey(r.t), d=days[k]||(days[k]={ms:0,open:false,shown:false});
+    if(r.s.in&&r.s.out) d.ms+=r.s.out.ts-r.s.in.ts;
+    else if(r.s.in&&!r.s.out&&dayKey(r.s.in.ts)===today){ d.ms+=Date.now()-r.s.in.ts; d.open=true; }
+  }
+  const dayPay=(e,d)=>{ const rate=Number(e.rate)||0; return e.payType==="hourly"?hoursNum(d.ms)*rate : e.payType==="daily"?rate : rate/30; };
+  for(const r of rows){ const d=days[r.e.id+"|"+dayKey(r.t)]; if(!d.shown){ d.shown=true; r.day=d; } }
   v.innerHTML=`<div class="card"><h3>سجل الحضور <span class="flex">${monthPicker()}</span></h3>
     <div class="row" style="margin-bottom:10px"><select id="fe" style="border:0;border-radius:10px;padding:8px 10px;background:var(--fill);min-height:36px">${empOptions(emps,S.filterEmp,true)}</select><button class="btn ghost sm" id="addp" style="flex:none">+ بصمة يدوية</button></div>
-    ${rows.length?`<div class="tbl"><table><tr><th>الموظف</th><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th><th>المحل</th><th></th></tr>
+    ${rows.length?`<div class="tbl"><table><tr><th>الموظف</th><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th><th class="num">راتب اليوم</th><th>المحل</th><th></th></tr>
     ${rows.map(r=>`<tr><td>${esc(r.e.name)}</td><td>${fmtDate(r.t)}</td>
       <td>${r.s.in?`${fmtTime(r.s.in.ts)}${r.s.in.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
       <td>${r.s.out?`${fmtTime(r.s.out.ts)}${r.s.out.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
-      <td class="num">${r.s.in&&r.s.out?fmtHours(r.s.out.ts-r.s.in.ts):""}</td><td>${esc(storeName((r.s.in||r.s.out).storeId))}</td>
+      <td class="num">${r.s.in&&r.s.out?fmtHours(r.s.out.ts-r.s.in.ts):""}</td>
+      <td class="num">${r.day?`<b>${r.e.payType==="monthly"?"≈ ":""}${fmtMoney(dayPay(r.e,r.day))}</b>${r.day.open?' <span class="pill green">لهلأ</span>':""}`:""}</td>
+      <td>${esc(storeName((r.s.in||r.s.out).storeId))}</td>
       <td><div class="right-actions">${r.s.in?`<button class="btn plain sm" data-p="${esc(r.s.in.id)}">الدخول</button>`:""}${r.s.out?`<button class="btn plain sm" data-p="${esc(r.s.out.id)}">الخروج</button>`:""}</div></td></tr>`).join("")}
     </table></div>`:`<div class="empty">ما في سجلات بهذا الشهر</div>`}
+    ${rows.length?`<p class="small muted">«راتب اليوم»: بالساعة = ساعات اليوم × السعر · الراتب الشهري ÷ 30 (تقريبي). البصمة الناقصة ما بتنحسب.</p>`:""}
     ${orphan.length?`<p class="small muted">${orphan.length} بصمة لموظفين محذوفين.</p>`:""}
   </div>`;
   bindMonth(v);
@@ -956,12 +968,12 @@ async function exportExcel(rows,ps,cs,emps,tag){
     const r2=n=>Math.round(n*100)/100;
     const summary=rows.map(r=>({"الموظف":r.emp.name,"المحل":storeName(r.emp.storeId),"طريقة الراتب":PAY[r.emp.payType],"المعدل ₪":r.emp.rate,"أيام الدوام":r.days,"الساعات":hoursNum(r.ms),"الأساسي ₪":r2(r.base),"مكافآت ₪":r2(r.bonus),"سلف ₪":r2(r.advance),"مشتريات ₪":r2(r.purchase),"الصافي ₪":r2(r.net),"بصمات ناقصة":r.missing}));
     const nameOf=id=>(emps.find(e=>e.id===id)||{}).name||"محذوف";
-    const att=[]; rows.forEach(r=>r.sessions.forEach(s=>att.push({"الموظف":r.emp.name,"التاريخ":dayKey((s.in||s.out).ts),"دخول":s.in?fmtTime(s.in.ts):"ناقص","خروج":s.out?fmtTime(s.out.ts):"ناقص","الساعات":s.in&&s.out?hoursNum(s.out.ts-s.in.ts):"","المحل":storeName((s.in||s.out).storeId),"يدوي":(s.in?.manual||s.out?.manual)?"نعم":""})));
+    const att=[]; rows.forEach(r=>r.sessions.forEach(s=>att.push({"الموظف":r.emp.name,"التاريخ":dayKey((s.in||s.out).ts),"دخول":s.in?fmtTime(s.in.ts):"ناقص","خروج":s.out?fmtTime(s.out.ts):"ناقص","الساعات":s.in&&s.out?hoursNum(s.out.ts-s.in.ts):"","الأجر ₪":s.in&&s.out&&r.emp.payType==="hourly"?Math.round(hoursNum(s.out.ts-s.in.ts)*(Number(r.emp.rate)||0)*100)/100:"","المحل":storeName((s.in||s.out).storeId),"يدوي":(s.in?.manual||s.out?.manual)?"نعم":""})));
     const ch=cs.sort((a,b)=>a.date-b.date).map(c=>({"الموظف":nameOf(c.uid),"التاريخ":dayKey(c.date),"النوع":KIND[c.kind],"المبلغ ₪":c.amount,"ملاحظة":c.note||""}));
     const wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
     const add=(data,name,w)=>{ const ws=XLSX.utils.json_to_sheet(data.length?data:[{"":"لا يوجد"}]); ws["!cols"]=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,ws,name); };
     add(summary,"الرواتب",[18,12,12,10,10,10,12,10,10,10,12,12]);
-    add(att,"سجل الحضور",[18,12,10,10,10,12,8]);
+    add(att,"سجل الحضور",[18,12,10,10,10,10,12,8]);
     add(ch,"السلف والمشتريات",[18,12,16,10,30]);
     XLSX.writeFile(wb,`رواتب-${tag}.xlsx`);
   }catch(e){ toast("تعذر إنشاء الملف","err"); }
