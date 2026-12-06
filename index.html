@@ -194,6 +194,14 @@ function parseMapsLink(s){
   return m ? {lat:parseFloat(m[1]), lng:parseFloat(m[2])} : null;
 }
 
+// اسم المستخدم: عربي أو إنجليزي، بنوحّد الهمزات والتاء المربوطة والتشكيل عشان الموظف ما يغلط
+function normU(u){
+  return String(u||"").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g,"")
+    .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim().replace(/\s+/g," ").toLowerCase();
+}
+function b32(str){ const bytes=new TextEncoder().encode(str), A="abcdefghijklmnopqrstuvwxyz234567"; let bits=0,val=0,out=""; for(const b of bytes){ val=(val<<8)|b; bits+=8; while(bits>=5){ out+=A[(val>>>(bits-5))&31]; bits-=5; } } if(bits>0) out+=A[(val<<(5-bits))&31]; return out; }
+const USER_RE="[\\u0600-\\u06FFa-zA-Z0-9 ._\\-]{2,20}";
 function withScale(s){ return {...s, mLng: s.lat!=null ? 111320*Math.cos(s.lat*Math.PI/180) : null}; }
 function withinStore(p,s){ // نفس المعادلة المستعملة بقواعد السيرفر
   const dx=(p.lng-s.lng)*(s.mLng||111320*Math.cos(s.lat*Math.PI/180)), dy=(p.lat-s.lat)*110540, r=(Number(s.radius)||250)+100;
@@ -269,18 +277,18 @@ const LocalDB = {
   async session(){ return this.getSess() },
   async login(role,user,pass){
     if(role==="admin"){
-      const a=(this.d.admins||[]).find(a=>a.username===user.trim().toLowerCase()&&a.pin===pass);
+      const a=(this.d.admins||[]).find(a=>normU(a.username)===normU(user)&&a.pin===pass);
       if(a) this.setSess({role:"admin",uid:a.id,name:a.name});
       else if(user.trim()==="admin"&&pass==="1234") this.setSess({role:"admin",uid:"admin",name:"المالك",owner:true});
       else throw new Error("بيانات المدير غير صحيحة");
     }
     else if(role==="kiosk"){
-      const k=this.d.kiosks.find(k=>k.username===user.trim().toLowerCase());
+      const k=this.d.kiosks.find(k=>normU(k.username)===normU(user));
       if(!k||k.pin!==pass) throw new Error("بيانات جهاز المحل غير صحيحة");
       this.setSess({role:"kiosk",uid:k.id,name:"جهاز المحل",storeId:k.storeId});
     }
     else{
-      const e=this.d.employees.find(e=>e.username===user.trim().toLowerCase());
+      const e=this.d.employees.find(e=>normU(e.username)===normU(user));
       if(!e||e.pin!==pass) throw new Error("اسم المستخدم أو الرقم السري غير صحيح");
       if(!e.active) throw new Error("حسابك موقوف، راجع المدير");
       this.setSess({role:"employee",uid:e.id,name:e.name});
@@ -297,8 +305,8 @@ const LocalDB = {
   async getEmployee(id){ const e=this.d.employees.find(e=>e.id===id); return e?{...e}:null },
   async getPin(id){ return (this.d.employees.find(e=>e.id===id)||{}).pin },
   async createEmployee(data,pin){
-    const u=data.username.trim().toLowerCase();
-    if(this.d.employees.some(e=>e.username===u)) throw new Error("اسم المستخدم مستعمل");
+    const u=data.username.trim();
+    if(this.d.employees.some(e=>normU(e.username)===normU(u))) throw new Error("اسم المستخدم مستعمل");
     this.d.employees.push({...data,username:u,pin,id:uid()}); this.save();
   },
   async updateEmployee(id,data,newPin){ const e=this.d.employees.find(e=>e.id===id); Object.assign(e,data); if(newPin) e.pin=newPin; this.save(); },
@@ -310,9 +318,9 @@ const LocalDB = {
     const rec={...p,id:uid(),ts:Date.now(),manual:false}; this.d.punches.push(rec); this.save(); return rec; },
   async listKiosks(){ return this.d.kiosks.map(k=>({...k})) },
   async listAdmins(){ return (this.d.admins||[]).map(a=>({...a})) },
-  async createAdmin(data,pass){ this.d.admins=this.d.admins||[]; this.d.admins.push({id:uid(),name:data.name,username:data.username.trim().toLowerCase(),pin:pass}); this.save(); },
+  async createAdmin(data,pass){ this.d.admins=this.d.admins||[]; this.d.admins.push({id:uid(),name:data.name,username:data.username.trim(),pin:pass}); this.save(); },
   async deleteAdmin(id){ this.d.admins=(this.d.admins||[]).filter(a=>a.id!==id); this.save(); },
-  async createKiosk(data,pin){ const u=data.username.trim().toLowerCase(); if(this.d.kiosks.some(k=>k.username===u)||this.d.employees.some(e=>e.username===u)) throw new Error("اسم المستخدم مستعمل"); this.d.kiosks.push({...data,username:u,pin,id:uid()}); this.save(); },
+  async createKiosk(data,pin){ const u=data.username.trim(); if(this.d.kiosks.some(k=>normU(k.username)===normU(u))||this.d.employees.some(e=>normU(e.username)===normU(u))) throw new Error("اسم المستخدم مستعمل"); this.d.kiosks.push({...data,username:u,pin,id:uid()}); this.save(); },
   async deleteKiosk(id){ this.d.kiosks=this.d.kiosks.filter(k=>k.id!==id); this.save(); },
   async setCode(storeId,code,prev){ this.d.codes[storeId]={code,prev,at:Date.now()}; this.save(); },
   async addManualPunch(p){ this.d.punches.push({...p,id:uid(),manual:true}); this.save(); },
@@ -351,7 +359,7 @@ const FireDB = {
       return s;
     });
   },
-  email(u){ return u.trim().toLowerCase()+"@staff.alamelshekel.app" },
+  email(u){ return "u"+b32(normU(u))+"@staff.alamelshekel.app" },
   pw(pin){ return "ash-"+pin+"-staff" },
   ms(v){ return v && v.toMillis ? v.toMillis() : (typeof v==="number"?v:Date.now()) },
   isOwner(){ const u=this.auth.currentUser; return !!u && u.emailVerified && (u.email||"").toLowerCase()===CONFIG.adminEmail.toLowerCase() },
@@ -400,7 +408,7 @@ const FireDB = {
   async getPin(id){ const d=await this.db.doc("pins/"+id).get(); return d.exists?d.data().pin:"" },
   async createEmployee(data,pin){
     return this.wrap(async()=>{
-      const u=data.username.trim().toLowerCase();
+      const u=data.username.trim().replace(/\s+/g," ");
       const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pin));
       const id=cred.user.uid; await this.secAuth.signOut();
       await this.db.doc("employees/"+id).set({...data,username:u});
@@ -439,7 +447,7 @@ const FireDB = {
   async listKiosks(){ const q=await this.db.collection("kiosks").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
   async createKiosk(data,pin){
     return this.wrap(async()=>{
-      const u=data.username.trim().toLowerCase();
+      const u=data.username.trim().replace(/\s+/g," ");
       const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pin));
       const id=cred.user.uid; await this.secAuth.signOut();
       await this.db.doc("kiosks/"+id).set({...data,username:u});
@@ -456,7 +464,7 @@ const FireDB = {
   async listAdmins(){ const q=await this.db.collection("admins").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
   async createAdmin(data,pass){
     return this.wrap(async()=>{
-      const u=data.username.trim().toLowerCase();
+      const u=data.username.trim().replace(/\s+/g," ");
       const cred=await this.secAuth.createUserWithEmailAndPassword(this.email(u),this.pw(pass));
       const id=cred.user.uid; await this.secAuth.signOut();
       await this.db.doc("admins/"+id).set({name:data.name,username:u});
@@ -549,7 +557,7 @@ function renderLogin(role="employee"){
     <div class="card">
       <div class="seg"><button data-r="employee" class="${!isA?"on":""}">موظف</button><button data-r="admin" class="${isA?"on":""}">المدير</button><button data-r="kiosk" class="${role==="kiosk"?"on":""}">جهاز المحل</button></div>
       <form id="lf">
-        <div class="field"><label>اسم المستخدم</label><input name="u" autocomplete="username" autocapitalize="off" required dir="ltr"></div>
+        <div class="field"><label>اسم المستخدم</label><input name="u" autocomplete="username" autocapitalize="off" required></div>
         <div class="field"><label>${isA?"كلمة السر":"الرقم السري"}</label><input name="p" type="password" ${isA?"":'inputmode="numeric"'} autocomplete="current-password" required dir="ltr"></div>
         <button class="btn block" id="lb">دخول</button>
       </form>
@@ -779,7 +787,7 @@ async function empForm(e){
   const pin = e ? await DB.getPin(e.id) : "";
   modal(`<h2>${e?"تعديل موظف":"موظف جديد"}</h2><form id="ef">
     <div class="field"><label>الاسم</label><input name="name" required value="${esc(e?.name)}"></div>
-    <div class="row"><div class="field"><label>اسم المستخدم (إنجليزي)</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off" value="${esc(e?.username)}" ${e&&DB.mode==="firebase"?"readonly":""}></div>
+    <div class="row"><div class="field"><label>اسم المستخدم (عربي أو إنجليزي)</label><input name="username" required pattern="${USER_RE}" autocapitalize="off" value="${esc(e?.username)}" ${e&&DB.mode==="firebase"?"readonly":""}></div>
     <div class="field"><label>الرقم السري (6-8 أرقام)</label><input name="pin" required pattern="[0-9]{6,8}" inputmode="numeric" dir="ltr" value="${esc(pin)}"></div></div>
     <div class="row"><div class="field"><label>رقم الجوال</label><input name="phone" inputmode="tel" dir="ltr" value="${esc(e?.phone)}"></div>
     <div class="field"><label>المحل الأساسي (بيقدر يبصم بأي محل)</label><select name="storeId">${storeOptions(e?.storeId)}</select></div></div>
@@ -796,7 +804,7 @@ async function empForm(e){
     if(e) m.querySelector("#del").onclick=async()=>{ if(await confirmBox(`حذف ${e.name}؟ سجلاته القديمة بتضل موجودة.`,"حذف")){ try{ await DB.deleteEmployee(e.id); close(); toast("تم الحذف"); renderAdmin(); }catch(err){ toast(err.message,"err"); } } };
     f.onsubmit=async ev=>{
       ev.preventDefault(); const btn=f.querySelector("button"); btn.disabled=true;
-      const data={name:f.name.value.trim(),username:f.username.value.trim().toLowerCase(),phone:f.phone.value.trim(),storeId:f.storeId.value||null,payType:f.payType.value,rate:Number(f.rate.value)||0,payCycle:f.payCycle.value,active:f.active.checked};
+      const data={name:f.name.value.trim(),username:f.username.value.trim().replace(/\s+/g," "),phone:f.phone.value.trim(),storeId:f.storeId.value||null,payType:f.payType.value,rate:Number(f.rate.value)||0,payCycle:f.payCycle.value,active:f.active.checked};
       try{
         if(e) await DB.updateEmployee(e.id,data,f.pin.value!==pin?f.pin.value:null);
         else await DB.createEmployee(data,f.pin.value);
@@ -993,7 +1001,7 @@ async function aSettings(v){
 function adminForm(){
   modal(`<h2>مدير جديد</h2><form id="af">
     <div class="field"><label>الاسم</label><input name="name" required></div>
-    <div class="row"><div class="field"><label>اسم المستخدم (إنجليزي)</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off"></div>
+    <div class="row"><div class="field"><label>اسم المستخدم (عربي أو إنجليزي)</label><input name="username" required pattern="${USER_RE}" autocapitalize="off"></div>
     <div class="field"><label>كلمة السر (8 أحرف أو أكثر)</label><input name="pass" type="password" required minlength="8" dir="ltr" autocomplete="new-password"></div></div>
     <div class="row"><button class="btn">إنشاء</button><button type="button" class="btn plain" id="cx">إلغاء</button></div></form>`,(m,close)=>{
     const f=m.querySelector("#af"); m.querySelector("#cx").onclick=close;
@@ -1003,7 +1011,7 @@ function adminForm(){
 function kioskForm(){
   modal(`<h2>جهاز محل جديد</h2><form id="kf">
     <div class="field"><label>المحل</label><select name="storeId" required>${S.stores.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></div>
-    <div class="row"><div class="field"><label>اسم مستخدم الجهاز</label><input name="username" required pattern="[a-zA-Z0-9._-]{3,}" dir="ltr" autocapitalize="off" placeholder="shop1"></div>
+    <div class="row"><div class="field"><label>اسم مستخدم الجهاز</label><input name="username" required pattern="${USER_RE}" autocapitalize="off" placeholder="جهاز محل 1"></div>
     <div class="field"><label>رقم سري (6-8 أرقام)</label><input name="pin" type="password" required pattern="[0-9]{6,8}" inputmode="numeric" dir="ltr"></div></div>
     <p class="small muted">بعدها افتح التطبيق على جهاز المحل واختار «جهاز المحل» وادخل بهاي البيانات.</p>
     <div class="row"><button class="btn">إنشاء</button><button type="button" class="btn plain" id="cx">إلغاء</button></div></form>`,(m,close)=>{
