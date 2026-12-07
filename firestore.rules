@@ -4,18 +4,18 @@ service cloud.firestore {
     function isOwner() { return request.auth != null && request.auth.token.email == 'fahidnassif@gmail.com' && request.auth.token.email_verified == true; }
     function isAdmin() { return isOwner() || (request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
     function signedIn() { return request.auth != null; }
-    function doc(path) { return get(/databases/$(database)/documents/$(path)).data; }
+    function settings() { return get(/databases/$(database)/documents/settings/main).data; }
     function isEmployee() {
       return signedIn() && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
-        && doc('employees/' + request.auth.uid).get('active', true) != false;
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.get('active', true) != false;
     }
     function isKioskOf(storeId) {
       return signedIn() && exists(/databases/$(database)/documents/kiosks/$(request.auth.uid))
-        && doc('kiosks/' + request.auth.uid).storeId == storeId;
+        && get(/databases/$(database)/documents/kiosks/$(request.auth.uid)).data.storeId == storeId;
     }
     // المسافة تنحسب على السيرفر: نصف القطر + 100 متر سماحية للـ GPS
     function nearStore(d) {
-      let s = doc('stores/' + d.storeId);
+      let s = get(/databases/$(database)/documents/stores/$(d.storeId)).data;
       let dx = (d.lng - s.lng) * s.mLng;
       let dy = (d.lat - s.lat) * 110540.0;
       let r = s.radius + 100;
@@ -23,7 +23,7 @@ service cloud.firestore {
     }
     // كود المحل لازم يكون الحالي أو اللي قبله، وعمره أقل من 60 ثانية
     function codeOk(d) {
-      let c = doc('codes/' + d.storeId);
+      let c = get(/databases/$(database)/documents/codes/$(d.storeId)).data;
       return d.code is string && d.code.size() > 10
         && (d.code == c.code || d.code == c.prev)
         && request.time < c.at + duration.value(60, 's');
@@ -50,10 +50,10 @@ service cloud.firestore {
         && request.resource.data.manual == false
         && request.resource.data.ts == request.time
         && request.resource.data.type in ['in', 'out']
-        && (doc('settings/main').get('requireLocation', true) == false
+        && (settings().get('requireLocation', true) == false
             || (request.resource.data.lat is number && request.resource.data.lng is number
                 && request.resource.data.storeId is string && nearStore(request.resource.data)))
-        && (doc('settings/main').get('requireQR', false) == false
+        && (settings().get('requireQR', false) == false
             || (request.resource.data.storeId is string && codeOk(request.resource.data))));
       allow update, delete: if isAdmin();
     }
