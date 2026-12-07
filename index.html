@@ -10,9 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="البصمة">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/600.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5.0.20/700.css">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <style>
 /* ثيم مستوحى من iOS: خلفية مجمّعة، بطاقات بيضاء، أزرق النظام، شريط تبويبات زجاجي، وضع ليلي */
 :root{
@@ -341,25 +342,31 @@ const FireDB = {
   loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("تعذر تحميل "+src)); document.head.appendChild(s); }); },
   async init(){
     const v="10.12.2", base=`https://www.gstatic.com/firebasejs/${v}/`;
-    for(const f of ["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"]) await this.loadScript(base+f);
+    await this.loadScript(base+"firebase-app-compat.js");
+    await Promise.all(["firebase-auth-compat.js","firebase-firestore-compat.js"].map(f=>this.loadScript(base+f)));
     this.app=firebase.initializeApp(CONFIG.firebase);
     this.sec=firebase.initializeApp(CONFIG.firebase,"secondary");
     this.auth=this.app.auth(); this.secAuth=this.sec.auth();
     this.db=this.app.firestore();
+    if(location.hash==="#emu"){ this.auth.useEmulator("http://127.0.0.1:9099"); this.secAuth.useEmulator("http://127.0.0.1:9099"); this.db.useEmulator("127.0.0.1",8080); } // للاختبار فقط
+    try{ await this.db.enablePersistence({synchronizeTabs:true}); }catch(e){} // نسخة محلية عشان الفتح يكون فوري
     this.TS=firebase.firestore.Timestamp;
-    try{ await this.auth.getRedirectResult(); }catch(e){}
+    let redir=false; try{ redir=sessionStorage.getItem("bsma_redir")==="1"; sessionStorage.removeItem("bsma_redir"); }catch(e){}
+    if(redir){ try{ await this.auth.getRedirectResult(); }catch(e){} }
     await new Promise(r=>{ const u=this.auth.onAuthStateChanged(()=>{u();r();}); });
   },
   async loginGoogle(){
     return this.wrap(async()=>{
       const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
       try{ await this.auth.signInWithPopup(pr); }
-      catch(e){ if(/popup-blocked|operation-not-supported/.test(e.code||"")){ await this.auth.signInWithRedirect(pr); return null; } if(/popup-closed|cancelled-popup/.test(e.code||"")) throw new Error("تم الإلغاء"); throw e; }
+      catch(e){ if(/popup-blocked|operation-not-supported/.test(e.code||"")){ try{ sessionStorage.setItem("bsma_redir","1"); }catch(_){} await this.auth.signInWithRedirect(pr); return null; } if(/popup-closed|cancelled-popup/.test(e.code||"")) throw new Error("تم الإلغاء"); throw e; }
       const s=await this.session();
       if(!s||s.role!=="admin"){ await this.auth.signOut(); throw new Error("هذا الحساب مش حساب المدير"); }
       return s;
     });
   },
+  src:null,
+  opt(){ return this.src?{source:this.src}:undefined },
   email(u){ return "u"+b32(normU(u))+"@staff.alamelshekel.app" },
   pw(pin){ return "ash-"+pin+"-staff" },
   ms(v){ return v && v.toMillis ? v.toMillis() : (typeof v==="number"?v:Date.now()) },
@@ -367,13 +374,24 @@ const FireDB = {
   isAdmin(){ return this.isOwner() || this._admin===true },
   async session(){
     const u=this.auth.currentUser; if(!u) return null;
+    let c=null; try{ c=JSON.parse(localStorage.getItem("bsma_fbsess")); }catch(e){}
+    if(c&&c.uid===u.uid&&c.role){ // فتح سريع من آخر جلسة، والتحقق بالخلفية
+      this._admin=c.role==="admin"&&!c.owner;
+      this.realSession().then(r=>{ if(!r||r.role!==c.role){ try{localStorage.removeItem("bsma_fbsess")}catch(e){} location.reload(); } else { try{localStorage.setItem("bsma_fbsess",JSON.stringify(r))}catch(e){} } }).catch(()=>{});
+      return c;
+    }
+    const r=await this.realSession();
+    try{ r?localStorage.setItem("bsma_fbsess",JSON.stringify(r)):localStorage.removeItem("bsma_fbsess"); }catch(e){}
+    return r;
+  },
+  async realSession(){
+    const u=this.auth.currentUser; if(!u) return null;
     this._admin=false;
     if(this.isOwner()) return {role:"admin",uid:u.uid,name:"المالك",owner:true};
-    const ad=await this.db.doc("admins/"+u.uid).get().catch(()=>null);
+    const [ad,d,k]=await Promise.all([this.db.doc("admins/"+u.uid).get().catch(()=>null),this.db.doc("employees/"+u.uid).get().catch(()=>null),this.db.doc("kiosks/"+u.uid).get().catch(()=>null)]);
     if(ad&&ad.exists){ this._admin=true; return {role:"admin",uid:u.uid,name:ad.data().name||"مدير"}; }
-    const d=await this.db.doc("employees/"+u.uid).get();
+    if(!d) throw new Error("مافي إنترنت");
     if(!d.exists){
-      const k=await this.db.doc("kiosks/"+u.uid).get().catch(()=>null);
       if(k&&k.exists) return {role:"kiosk",uid:u.uid,name:"جهاز المحل",storeId:k.data().storeId};
       await this.auth.signOut(); return null;
     }
@@ -398,15 +416,15 @@ const FireDB = {
       return s;
     });
   },
-  async logout(){ await this.auth.signOut() },
-  async getSettings(){ const d=await this.db.doc("settings/main").get(); return {requireLocation:true,requireQR:false,...(d.exists?d.data():{}),_missing:!d.exists} },
+  async logout(){ try{localStorage.removeItem("bsma_fbsess")}catch(e){} await this.auth.signOut() },
+  async getSettings(){ const d=await this.db.doc("settings/main").get(this.opt()); return {requireLocation:true,requireQR:false,...(d.exists?d.data():{}),_missing:!d.exists} },
   async saveSettings(s){ await this.wrap(()=>this.db.doc("settings/main").set(s,{merge:true})) },
-  async listStores(){ const q=await this.db.collection("stores").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async listStores(){ const q=await this.db.collection("stores").get(this.opt()); return q.docs.map(d=>({id:d.id,...d.data()})) },
   async saveStore(s){ const {id,...data}=s; await this.wrap(()=> id? this.db.doc("stores/"+id).set(data) : this.db.collection("stores").add(data)) },
   async deleteStore(id){ await this.wrap(()=>this.db.doc("stores/"+id).delete()) },
-  async listEmployees(){ const q=await this.db.collection("employees").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
-  async getEmployee(id){ const d=await this.db.doc("employees/"+id).get(); return d.exists?{id:d.id,...d.data()}:null },
-  async getPin(id){ const d=await this.db.doc("pins/"+id).get(); return d.exists?d.data().pin:"" },
+  async listEmployees(){ const q=await this.db.collection("employees").get(this.opt()); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async getEmployee(id){ const d=await this.db.doc("employees/"+id).get(this.opt()); return d.exists?{id:d.id,...d.data()}:null },
+  async getPin(id){ const d=await this.db.doc("pins/"+id).get(this.opt()); return d.exists?d.data().pin:"" },
   async createEmployee(data,pin){
     return this.wrap(async()=>{
       const u=data.username.trim().replace(/\s+/g," ");
@@ -442,10 +460,10 @@ const FireDB = {
       let ref;
       try{ ref=await this.db.collection("punches").add({...p,manual:false,ts:firebase.firestore.FieldValue.serverTimestamp()}); }
       catch(e){ if(/permission/.test(e.code||"")) throw new Error("البصمة مرفوضة: لازم تكون داخل المحل وتمسح كود المحل الحالي"); throw e; }
-      const d=await ref.get(); return this.rowP(d);
+      const d=await ref.get(this.opt()); return this.rowP(d);
     });
   },
-  async listKiosks(){ const q=await this.db.collection("kiosks").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async listKiosks(){ const q=await this.db.collection("kiosks").get(this.opt()); return q.docs.map(d=>({id:d.id,...d.data()})) },
   async createKiosk(data,pin){
     return this.wrap(async()=>{
       const u=data.username.trim().replace(/\s+/g," ");
@@ -457,12 +475,12 @@ const FireDB = {
   },
   async deleteKiosk(id){
     return this.wrap(async()=>{
-      const k=(await this.db.doc("kiosks/"+id).get()).data()||{}, pin=await this.getPin(id);
+      const k=(await this.db.doc("kiosks/"+id).get(this.opt())).data()||{}, pin=await this.getPin(id);
       try{ const cred=await this.secAuth.signInWithEmailAndPassword(this.email(k.username),this.pw(pin)); await cred.user.delete(); }catch(err){}
       await this.db.doc("kiosks/"+id).delete(); await this.db.doc("pins/"+id).delete();
     });
   },
-  async listAdmins(){ const q=await this.db.collection("admins").get(); return q.docs.map(d=>({id:d.id,...d.data()})) },
+  async listAdmins(){ const q=await this.db.collection("admins").get(this.opt()); return q.docs.map(d=>({id:d.id,...d.data()})) },
   async createAdmin(data,pass){
     return this.wrap(async()=>{
       const u=data.username.trim().replace(/\s+/g," ");
@@ -480,11 +498,11 @@ const FireDB = {
     let q;
     if(this.isAdmin()) q=this.db.collection("punches").where("ts",">=",this.TS.fromMillis(from)).where("ts","<",this.TS.fromMillis(to));
     else q=this.db.collection("punches").where("uid","==",u);
-    const r=await q.get();
+    const r=await q.get(this.opt());
     return r.docs.map(d=>this.rowP(d)).filter(p=>(!u||p.uid===u)&&p.ts>=from&&p.ts<to);
   },
   async lastPunch(u){
-    const r=await this.db.collection("punches").where("uid","==",u).get();
+    const r=await this.db.collection("punches").where("uid","==",u).get(this.opt());
     const a=r.docs.map(d=>this.rowP(d)).sort((a,b)=>b.ts-a.ts); return a[0]||null;
   },
   async addCharge(c){ await this.wrap(()=>this.db.collection("charges").add({...c,date:this.TS.fromMillis(c.date)})) },
@@ -493,7 +511,7 @@ const FireDB = {
     let q;
     if(this.isAdmin()) q=this.db.collection("charges").where("date",">=",this.TS.fromMillis(from)).where("date","<",this.TS.fromMillis(to));
     else q=this.db.collection("charges").where("uid","==",u);
-    const r=await q.get();
+    const r=await q.get(this.opt());
     return r.docs.map(d=>this.rowC(d)).filter(c=>(!u||c.uid===u)&&c.date>=from&&c.date<to);
   }
 };
@@ -504,7 +522,7 @@ for(const k of Object.keys(LocalDB)){
   if(typeof f==="function" && !["init","load","save","reset"].includes(k)) LocalDB[k]=async function(...a){ const d=this.load(); if(d) this.d=d; return f.apply(this,a); };
 }
 // النسخة الحقيقية على GitHub Pages؛ أي مكان ثاني (المعاينة) بيشتغل تجريبي
-const LIVE = CONFIG.firebase && location.hash!=="#demo" && (location.hostname.endsWith("github.io") || location.hash==="#live");
+const LIVE = CONFIG.firebase && location.hash!=="#demo" && (location.hostname.endsWith("github.io") || location.hash==="#live" || location.hash==="#emu");
 const DB = LIVE ? FireDB : LocalDB;
 </script>
 
@@ -539,7 +557,13 @@ async function boot(){
 async function route(){
   document.body.classList.remove("has-side");
   if(!S.session) return renderLogin();
-  [S.stores,S.settings]=await Promise.all([DB.listStores(),DB.getSettings()]);
+  const loadBase=()=>Promise.all([DB.listStores(),DB.getSettings()]);
+  if(DB.mode==="firebase"){
+    let got=false;
+    try{ DB.src="cache"; [S.stores,S.settings]=await loadBase(); got=S.stores.length>0; }catch(e){} finally{ DB.src=null; }
+    if(got) loadBase().then(([a,b])=>{ S.stores=a; S.settings=b; }).catch(()=>{});
+    else [S.stores,S.settings]=await loadBase();
+  } else [S.stores,S.settings]=await loadBase();
   if(S.session.role==="admin"){
     if(S.settings._missing){ const {_missing,...st}=S.settings; await DB.saveSettings(st).catch(()=>{}); }
     renderAdmin();
@@ -576,10 +600,20 @@ function renderLogin(role="employee"){
 
 /* ---------- شاشة الموظف ---------- */
 let clockTimer=null;
+let punching=false;
 async function renderEmployee(){
-  const me=await DB.getEmployee(S.session.uid);
+  const uid=S.session.uid, [mf,mt]=monthRange(monthKey());
+  const load=()=>Promise.all([DB.getEmployee(uid),DB.listPunches({uid,from:0,to:9e15}),DB.listCharges({uid,from:mf,to:mt})]);
+  if(DB.mode==="firebase"){ // اعرض فوراً من النسخة المحلية، وبعدين حدّث من السيرفر
+    try{ DB.src="cache"; const d=await load(); if(d[0]) drawEmployee(...d); }catch(e){} finally{ DB.src=null; }
+  }
+  const d=await load();
+  if(!punching) drawEmployee(...d);
+}
+function drawEmployee(me,all,charges){
   const [mf,mt]=monthRange(monthKey()), [tf,tt]=todayRange();
-  const [last,punches,charges]=await Promise.all([DB.lastPunch(me.id),DB.listPunches({uid:me.id,from:mf,to:mt}),DB.listCharges({uid:me.id,from:mf,to:mt})]);
+  const sorted=all.slice().sort((a,b)=>b.ts-a.ts), last=sorted[0]||null;
+  const punches=all.filter(p=>p.ts>=mf&&p.ts<mt);
   const isIn = last && last.type==="in";
   const sum=summarize(me,punches,charges);
   const todayP=punches.filter(p=>p.ts>=tf&&p.ts<tt).sort((a,b)=>a.ts-b.ts);
@@ -621,7 +655,7 @@ async function renderEmployee(){
 }
 
 async function doPunch(me,type){
-  const b=$("#fpb"); if(b.classList.contains("busy")) return;
+  const b=$("#fpb"); if(b.classList.contains("busy")) return; punching=true;
   const label=$(".fp-label"), reset=()=>{ b.classList.remove("busy"); label.textContent=type==="in"?"تسجيل دخول":"تسجيل خروج"; };
   b.classList.add("busy");
   try{
@@ -654,8 +688,8 @@ async function doPunch(me,type){
     const saved=await DB.punch(rec);
     toast(`${type==="in"?"تم تسجيل الدخول":"تم تسجيل الخروج"} ${fmtTime(saved.ts)} ✓`,"ok");
     if(navigator.vibrate) navigator.vibrate(60);
-    renderEmployee();
-  }catch(e){ if(e.message!=="cancel") toast(e.message,"err"); reset(); }
+    punching=false; renderEmployee();
+  }catch(e){ punching=false; if(e.message!=="cancel") toast(e.message,"err"); reset(); }
 }
 
 /* ---------- مسح كود المحل ---------- */
