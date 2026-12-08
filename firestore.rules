@@ -50,10 +50,12 @@ service cloud.firestore {
         && request.resource.data.manual == false
         && request.resource.data.ts == request.time
         && request.resource.data.type in ['in', 'out']
-        && (settings().get('requireLocation', true) == false
+        && (request.resource.data.type == 'out'
+            || settings().get('requireLocation', true) == false
             || (request.resource.data.lat is number && request.resource.data.lng is number
                 && request.resource.data.storeId is string && nearStore(request.resource.data)))
-        && (settings().get('requireQR', false) == false
+        && (request.resource.data.type == 'out'
+            || settings().get('requireQR', false) == false
             || (request.resource.data.storeId is string && codeOk(request.resource.data))));
       allow update, delete: if isAdmin();
     }

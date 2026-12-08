@@ -654,38 +654,53 @@ function drawEmployee(me,all,charges){
   $("#fpb").onclick=()=>doPunch(me, isIn?"out":"in");
 }
 
+// إشعار للمدير عبر تطبيق ntfy (مجاني) — اسم القناة محفوظ بالإعدادات مش بالكود
+async function notifyAdmin(title,body){
+  const t=S.settings&&S.settings.ntfyTopic; if(!t) return false;
+  try{ const r=await fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:t,title,message:body,priority:4,tags:["warning"]})}); return r.ok; }catch(e){ return false; }
+}
 async function doPunch(me,type){
   const b=$("#fpb"); if(b.classList.contains("busy")) return; punching=true;
   const label=$(".fp-label"), reset=()=>{ b.classList.remove("busy"); label.textContent=type==="in"?"تسجيل دخول":"تسجيل خروج"; };
   b.classList.add("busy");
   try{
-    let rec={uid:me.id,type,storeId:me.storeId||null,lat:null,lng:null,acc:null,dist:null,device:deviceId()};
+    let rec={uid:me.id,type,storeId:me.storeId||null,lat:null,lng:null,acc:null,dist:null,device:deviceId(),outside:false};
     const located=S.stores.filter(s=>s.lat!=null&&s.lng!=null);
+    const isOut=type==="out";
     let pos=null;
     if(S.settings.requireLocation){
-      if(!located.length && DB.mode!=="demo") throw new Error("المدير لسا ما حدد مواقع المحلات");
+      if(!located.length && DB.mode!=="demo" && !isOut) throw new Error("المدير لسا ما حدد مواقع المحلات");
       label.textContent="جارٍ تحديد موقعك…";
       try{ pos=await getPosition(); }
-      catch(err){ if(DB.mode!=="demo") throw err; toast("تجربة: المعاينة ما بتسمح بالموقع، كمّلنا بدونه"); }
+      catch(err){ if(DB.mode!=="demo" && !isOut) throw err; if(DB.mode==="demo") toast("تجربة: المعاينة ما بتسمح بالموقع، كمّلنا بدونه"); }
     }
-    if(S.settings.requireQR){
+    if(S.settings.requireQR && !isOut){ // الخروج ما بدو كود
       label.textContent="امسح كود المحل…";
       const txt=await scanQR();
       const m=/^BSMA\|([^|]+)\|([a-z0-9]+)$/.exec(txt||"");
       if(!m) throw new Error("هذا مش كود البصمة تبع المحل");
       rec.storeId=m[1]; rec.code=m[2];
     }
+    let best=null;
     if(pos){
       const cands=rec.code ? located.filter(s=>s.id===rec.storeId) : located;
-      let best=null;
       for(const s of cands){ const d=haversine(pos,s); if(!best||d<best.d) best={s,d}; }
-      if(!best) throw new Error("المحل غير معروف");
-      const allowed=(Number(best.s.radius)||250)+Math.min(pos.acc||0,100);
-      if(best.d>allowed || !withinStore(pos,best.s)) throw new Error(`إنت بعيد عن المحل (${Math.round(best.d)} متر عن ${best.s.name}). لازم تكون داخل المحل عشان تبصم.`);
-      rec={...rec,storeId:best.s.id,lat:pos.lat,lng:pos.lng,acc:pos.acc,dist:Math.round(best.d)};
+      if(!best && !isOut) throw new Error("المحل غير معروف");
+      const inside = best && best.d<=(Number(best.s.radius)||250)+Math.min(pos.acc||0,100) && withinStore(pos,best.s);
+      if(!inside && !isOut) throw new Error(`إنت بعيد عن المحل (${Math.round(best.d)} متر عن ${best.s.name}). لازم تكون داخل المحل عشان تبصم.`);
+      rec={...rec,storeId:best?best.s.id:rec.storeId,lat:pos.lat,lng:pos.lng,acc:pos.acc,dist:best?Math.round(best.d):null,outside:!inside};
+    } else if(isOut && S.settings.requireLocation && DB.mode!=="demo") rec.outside=true; // خروج بدون موقع
+    if(rec.outside){
+      const where = rec.dist!=null ? `إنت على بعد ${rec.dist} متر من المحل.` : "ما قدرنا نحدد موقعك.";
+      const ok=await confirmBox(`${where} الخروج من برا المحل بيتسجّل وبيوصل للمدير تنبيه. بدك تكمّل؟`,"سجّل الخروج",false);
+      if(!ok) throw new Error("cancel");
     }
     label.textContent="جارٍ الحفظ…";
     const saved=await DB.punch(rec);
+    if(rec.outside){
+      const sn=(S.stores.find(s=>s.id===rec.storeId)||{}).name||"المحل";
+      notifyAdmin(`خروج من برا المحل: ${me.name}`,`${me.name} سجّل خروج الساعة ${fmtTime(saved.ts)} ${rec.dist!=null?`وهو على بعد ${rec.dist} متر من ${sn}`:"وما كان في موقع (الـ GPS مسكّر)"}.`);
+    }
     toast(`${type==="in"?"تم تسجيل الدخول":"تم تسجيل الخروج"} ${fmtTime(saved.ts)} ✓`,"ok");
     if(navigator.vibrate) navigator.vibrate(60);
     punching=false; renderEmployee();
@@ -783,6 +798,8 @@ const storeOptions = sel => `<option value="">—</option>`+S.stores.map(s=>`<op
 const monthPicker = () => `<input type="month" id="mp" value="${S.month}" style="border:0;border-radius:10px;padding:8px 10px;background:var(--fill);min-height:36px">`;
 function bindMonth(v){ const m=$("#mp",v); if(m) m.onchange=()=>{ if(m.value){S.month=m.value; renderAdmin();} }; }
 
+const isOutside=p=>p.type==="out"&&!p.manual&&p.outside===true;
+const outsidePill=p=>isOutside(p)?` <span class="pill red">برا المحل${p.dist!=null?` ${p.dist} م`:""}</span>`:"";
 async function aHome(v){
   const [tf,tt]=todayRange(), [mf,mt]=monthRange(monthKey());
   const [emps,todayP,monthP]=await Promise.all([DB.listEmployees(),DB.listPunches({from:tf-864e5,to:tt}),DB.listPunches({from:mf,to:mt})]);
@@ -794,7 +811,8 @@ async function aHome(v){
   let monthMs=0; active.forEach(e=>{ monthMs+=summarize(e,monthP,[]).ms; });
   const tp=todayP.filter(p=>p.ts>=tf).sort((a,b)=>b.ts-a.ts);
   const nameOf=id=>(emps.find(e=>e.id===id)||{}).name||"محذوف";
-  v.innerHTML=`
+  const alerts=monthP.filter(p=>isOutside(p)&&p.ts>=Date.now()-7*864e5).sort((a,b)=>b.ts-a.ts);
+  v.innerHTML=`${alerts.length?`<div class="card" style="box-shadow:inset 0 0 0 1.5px var(--red-b)"><h3>⚠️ خروج من برا المحل <span class="pill red">آخر 7 أيام</span></h3><div class="list">${alerts.map(p=>`<div class="li"><div><div class="t">${esc(nameOf(p.uid))}</div><div class="s">${fmtDate(p.ts)} · ${p.dist!=null?`على بعد ${p.dist} متر من ${esc(storeName(p.storeId))}`:"بدون موقع"}</div></div><b>${fmtTime(p.ts)}</b></div>`).join("")}</div></div>`:""}`+`
     <div class="stats">
       <div class="stat"><b class="pos">${inNow.length}</b><span>بالدوام هلأ</span></div>
       <div class="stat"><b>${cameToday.size}</b><span>حضروا اليوم</span></div>
@@ -806,7 +824,7 @@ async function aHome(v){
     </div>
     ${absent.length?`<div class="card"><h3>ما بصموا اليوم</h3><div class="list">${absent.map(e=>`<div class="li"><div class="flex"><div class="avatar">${esc(initials(e.name))}</div><div class="t">${esc(e.name)}</div></div><span class="pill gray">${esc(storeName(e.storeId))}</span></div>`).join("")}</div></div>`:""}
     <div class="card"><h3>بصمات اليوم</h3>
-      ${tp.length?`<div class="list">${tp.map(p=>`<div class="li"><div><div class="t">${esc(nameOf(p.uid))}</div><div class="s">${esc(storeName(p.storeId))}${p.dist!=null?` · على بعد ${p.dist} م`:""}${p.manual?" · يدوي":""}</div></div><div class="flex"><span class="pill ${p.type==="in"?"green":"red"}">${p.type==="in"?"دخول":"خروج"}</span><b>${fmtTime(p.ts)}</b></div></div>`).join("")}</div>`:`<div class="empty">ما في بصمات اليوم لسا</div>`}
+      ${tp.length?`<div class="list">${tp.map(p=>`<div class="li"><div><div class="t">${esc(nameOf(p.uid))}</div><div class="s">${esc(storeName(p.storeId))}${p.dist!=null?` · على بعد ${p.dist} م`:""}${p.manual?" · يدوي":""}</div></div><div class="flex"><span class="pill ${p.type==="in"?"green":"red"}">${p.type==="in"?"دخول":"خروج"}</span>${outsidePill(p)}<b>${fmtTime(p.ts)}</b></div></div>`).join("")}</div>`:`<div class="empty">ما في بصمات اليوم لسا</div>`}
     </div>`;
 }
 
@@ -871,7 +889,7 @@ async function aLog(v){
     ${rows.length?`<div class="tbl"><table><tr><th>الموظف</th><th>اليوم</th><th>دخول</th><th>خروج</th><th class="num">المدة</th><th class="num">راتب اليوم</th><th>المحل</th><th></th></tr>
     ${rows.map(r=>`<tr><td>${esc(r.e.name)}</td><td>${fmtDate(r.t)}</td>
       <td>${r.s.in?`${fmtTime(r.s.in.ts)}${r.s.in.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
-      <td>${r.s.out?`${fmtTime(r.s.out.ts)}${r.s.out.manual?' <span class="pill amber">يدوي</span>':""}`:'<span class="pill red">ناقص</span>'}</td>
+      <td>${r.s.out?`${fmtTime(r.s.out.ts)}${r.s.out.manual?' <span class="pill amber">يدوي</span>':""}${outsidePill(r.s.out)}`:'<span class="pill red">ناقص</span>'}</td>
       <td class="num">${r.s.in&&r.s.out?fmtHours(r.s.out.ts-r.s.in.ts):""}</td>
       <td class="num">${r.day?`<b>${r.e.payType==="monthly"?"≈ ":""}${fmtMoney(dayPay(r.e,r.day))}</b>${r.day.open?' <span class="pill green">لهلأ</span>':""}`:""}</td>
       <td>${esc(storeName((r.s.in||r.s.out).storeId))}</td>
@@ -1020,6 +1038,14 @@ async function aSettings(v){
     <div class="card"><h3>إعدادات البصمة</h3>
       <label class="switch"><span>اشتراط التواجد داخل المحل (GPS)</span><input type="checkbox" id="rq" ${S.settings.requireLocation!==false?"checked":""}></label>
       <label class="switch"><span>اشتراط مسح كود المحل (حماية قوية)<br><span class="small muted">لازم يكون في جهاز بكل محل فاتح على «جهاز المحل»</span></span><input type="checkbox" id="rqr" ${S.settings.requireQR?"checked":""}></label></div>
+    <div class="card"><h3>إشعارات على جوالك</h3>
+      <p class="small muted" style="margin-top:-4px">بيوصلك إشعار لما موظف يسجّل خروج وهو برا المحل.</p>
+      ${S.settings.ntfyTopic?`<ol class="small" style="padding-inline-start:20px;margin:6px 0 12px;line-height:1.8">
+        <li>نزّل تطبيق <b>ntfy</b> من App Store أو Google Play (مجاني).</li>
+        <li>اكبس + واكتب اسم القناة هاد بالزبط:<br><code dir="ltr" style="background:var(--fill);padding:4px 8px;border-radius:6px;user-select:all">${esc(S.settings.ntfyTopic)}</code></li>
+        <li>اكبس «جرّب الإشعار» تحت.</li></ol>
+      <div class="row"><button class="btn ghost sm" id="ntest" style="flex:none">جرّب الإشعار</button><button class="btn plain sm" id="ncopy" style="flex:none">نسخ اسم القناة</button><button class="btn danger sm" id="noff" style="flex:none">إيقاف</button></div>`
+      :`<button class="btn sm" id="non">تشغيل الإشعارات</button>`}</div>
     ${S.session.owner?`<div class="card"><h3>المدراء <button class="btn sm" id="adda2">+ مدير</button></h3>
       <p class="small muted" style="margin-top:-6px">المدير بيدخل باسم مستخدم وكلمة سر من تبويب «المدير»، وبيقدر يعمل كل شي إلا إضافة مدراء.</p>
       <div class="list" id="al"><div class="empty">…</div></div></div>`:""}
@@ -1032,6 +1058,11 @@ async function aSettings(v){
   $("#adds",v).onclick=()=>storeForm(null);
   v.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>storeForm(S.stores.find(s=>s.id===b.dataset.s)));
   $("#rq",v).onchange=async ev=>{ await DB.saveSettings({requireLocation:ev.target.checked}); S.settings.requireLocation=ev.target.checked; toast("تم الحفظ ✓","ok"); };
+  const genTopic=()=>"basma-"+randCode().slice(0,14);
+  const nOn=$("#non",v); if(nOn) nOn.onclick=async()=>{ const t=genTopic(); await DB.saveSettings({ntfyTopic:t}); S.settings.ntfyTopic=t; renderAdmin(); };
+  const nOff=$("#noff",v); if(nOff) nOff.onclick=async()=>{ if(await confirmBox("إيقاف الإشعارات؟","إيقاف")){ await DB.saveSettings({ntfyTopic:""}); S.settings.ntfyTopic=""; renderAdmin(); } };
+  const nTest=$("#ntest",v); if(nTest) nTest.onclick=async()=>{ const ok=await notifyAdmin("تجربة إشعار البصمة","إذا وصلك هاد، الإشعارات شغالة ✓"); toast(ok?"انبعت — لازم يوصلك على ntfy":"ما انبعت، تأكد من الإنترنت",ok?"ok":"err"); };
+  const nCopy=$("#ncopy",v); if(nCopy) nCopy.onclick=async()=>{ try{ await navigator.clipboard.writeText(S.settings.ntfyTopic); toast("انسخ ✓","ok"); }catch(e){ toast(S.settings.ntfyTopic); } };
   $("#rqr",v).onchange=async ev=>{ await DB.saveSettings({requireQR:ev.target.checked}); S.settings.requireQR=ev.target.checked; toast("تم الحفظ ✓","ok"); };
   $("#addk",v).onclick=()=>kioskForm();
   if(S.session.owner){
