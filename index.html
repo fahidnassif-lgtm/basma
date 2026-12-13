@@ -74,10 +74,20 @@ th{font-size:13px;color:var(--muted);font-weight:500}
 td.num,th.num{text-align:left;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:active td{background:var(--fill)}
 .neg{color:var(--red-b)}.pos{color:var(--green)}
-.tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(4px + env(safe-area-inset-bottom));z-index:20}
-.tabbar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--muted);padding:2px 4px;cursor:pointer;flex:1;min-height:44px}
-.tabbar button svg{width:26px;height:26px}
-.tabbar button.on{color:var(--blue)}
+/* شريط تبويبات «زجاج سائل»: كبسولة عائمة شفافة، وفقاعة زجاجية بتنزلق على التبويب المختار */
+.tabbar{--g-bg:rgba(255,255,255,.58);--g-edge:rgba(255,255,255,.75);--g-pill:rgba(255,255,255,.92);--g-ink:#1c1c1e;--g-mute:rgba(60,60,67,.62);
+  position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),460px);
+  display:flex;padding:6px;border-radius:999px;background:var(--g-bg);overflow:hidden;
+  backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%);
+  border:1px solid var(--g-edge);box-shadow:0 10px 30px rgba(0,0,0,.14),0 1px 0 rgba(255,255,255,.6) inset,0 -1px 0 rgba(0,0,0,.04) inset}
+@media (prefers-color-scheme:dark){.tabbar{--g-bg:rgba(44,44,52,.55);--g-edge:rgba(255,255,255,.14);--g-pill:rgba(255,255,255,.16);--g-ink:#fff;--g-mute:rgba(235,235,245,.55);box-shadow:0 10px 30px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.12) inset}}
+.tabbar .glass{position:absolute;top:6px;bottom:6px;left:0;border-radius:999px;background:var(--g-pill);border:1px solid var(--g-edge);
+  box-shadow:0 2px 10px rgba(0,0,0,.12),0 1px 0 rgba(255,255,255,.5) inset;transition:transform .45s cubic-bezier(.3,1.18,.5,1),width .45s cubic-bezier(.3,1.18,.5,1);pointer-events:none}
+.tabbar button{position:relative;z-index:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--g-mute);padding:6px 2px;cursor:pointer;flex:1;min-height:50px;border-radius:999px;transition:color .25s}
+.tabbar button svg{width:23px;height:23px;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.tabbar button.on{color:var(--g-ink);font-weight:700}
+.tabbar button.on svg{transform:scale(1.08)}
+.tabbar button:active svg{transform:scale(.88)}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}
 .login .box{width:100%;max-width:400px}
 .seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin-bottom:16px}
@@ -117,7 +127,7 @@ tr.click{cursor:pointer}tr.click:active td{background:var(--fill)}
 .iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);color:var(--blue);display:grid;place-items:center;cursor:pointer;flex:none}
 .iconbtn svg{width:22px;height:22px}
 .weeknav{display:flex;align-items:center;gap:8px}
-@media(min-width:900px){.tabbar{top:0;bottom:auto;left:auto;right:0;width:92px;height:100vh;flex-direction:column;justify-content:flex-start;padding-top:90px;border-top:0;border-left:.5px solid var(--line)}.tabbar button{flex:none;padding:12px 4px}.has-side .wrap{padding-right:108px;max-width:1000px}}
+@media(min-width:900px){.has-side .wrap{max-width:1000px}}
 </style>
 </head>
 <body>
@@ -780,15 +790,28 @@ async function renderKiosk(){
 
 /* ---------- لوحة المدير ---------- */
 const TABS=[["home","الرئيسية",IC.home],["emps","الموظفين",IC.users],["log","السجل",IC.log],["charges","السلف",IC.cart],["pay","الرواتب",IC.money]];
+// الفقاعة الزجاجية: بتبلش من التبويب السابق وبتنزلق للجديد
+function placeGlass(){
+  const nav=app.querySelector(".tabbar"); if(!nav) return;
+  const g=nav.querySelector(".glass");
+  const at=t=>{ const b=nav.querySelector(`[data-t="${t}"]`); return b?{x:b.offsetLeft,w:b.offsetWidth}:null; };
+  const to=at(S.tab); g.style.opacity=to?1:0; if(!to) return;
+  const from=at(S.prevTab)||to;
+  g.style.transition="none"; g.style.width=from.w+"px"; g.style.transform=`translateX(${from.x}px)`; g.offsetWidth;
+  g.style.transition=""; requestAnimationFrame(()=>{ g.style.width=to.w+"px"; g.style.transform=`translateX(${to.x}px)`; });
+  S.prevTab=S.tab;
+}
+window.addEventListener("resize",()=>{ const g=app.querySelector(".tabbar .glass"); if(g){ g.style.transition="none"; placeGlass(); } });
 const TITLES={home:"اليوم",emps:"الموظفين",log:"السجل",charges:"السلف والمشتريات",pay:"الرواتب",settings:"الإعدادات"};
 async function renderAdmin(){
   document.body.classList.add("has-side");
   app.innerHTML=`<div class="wrap"><div class="top"><div class="brand"><div>${TITLES[S.tab]}<small>${esc(CONFIG.storeName)} · لوحة المدير</small></div></div>
     <div class="flex"><button class="iconbtn" id="gs" aria-label="الإعدادات" style="${S.tab==="settings"?"background:var(--blue);color:#fff":""}">${IC.gear}</button><button class="iconbtn" id="lo" aria-label="تسجيل الخروج">${IC.out}</button></div></div>${demoBanner()}<div id="view"><div class="empty">جارٍ التحميل…</div></div></div>
-    <nav class="tabbar">${TABS.map(([k,l,i])=>`<button data-t="${k}" class="${S.tab===k?"on":""}">${i}<span>${l}</span></button>`).join("")}</nav>`;
+    <nav class="tabbar"><span class="glass"></span>${TABS.map(([k,l,i])=>`<button data-t="${k}" class="${S.tab===k?"on":""}" aria-current="${S.tab===k?"page":"false"}">${i}<span>${l}</span></button>`).join("")}</nav>`;
+  placeGlass();
   $("#lo").onclick=async()=>{ if(await confirmBox("تسجيل الخروج؟","خروج")) logout(); };
   $("#gs").onclick=()=>{ S.tab="settings"; renderAdmin(); };
-  app.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t; renderAdmin();});
+  app.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{ if(S.tab===b.dataset.t) return; S.prevTab=S.tab; S.tab=b.dataset.t; renderAdmin(); });
   try{ await ({home:aHome,emps:aEmps,log:aLog,charges:aCharges,pay:aPay,settings:aSettings})[S.tab]($("#view")); }
   catch(e){ $("#view").innerHTML=`<div class="card">صار خطأ: ${esc(e.message)}</div>`; }
 }
